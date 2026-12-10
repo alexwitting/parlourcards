@@ -34,16 +34,18 @@ import com.cardgames.core.ui.text.opponentName
 import com.cardgames.core.ui.theme.CardGamesTheme
 
 /**
- * One game's own settings page (A1b), from that game's top bar. It is [SettingsScreen] opened at
- * [game]: the page alone on a phone, beside the settings list on a tablet.
+ * One game's own settings page (A1b), from Settings or that game's top bar. It is [SettingsScreen]
+ * opened at [game]: the page alone on a phone, beside the settings list on a tablet. [fromGame]
+ * adds Sound & feel to a phone's page.
  */
 @Composable
 fun GameSettingsScreen(
     game: GameId,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
+    fromGame: Boolean = false,
 ) {
-    SettingsScreen(onNavigateBack = onNavigateBack, onOpenGame = {}, modifier = modifier, game = game)
+    SettingsScreen(onNavigateBack = onNavigateBack, onOpenGame = {}, modifier = modifier, game = game, fromGame = fromGame)
 }
 
 /** A game's settings page with no ViewModel — what previews and tests render. */
@@ -55,6 +57,7 @@ internal fun GameSettingsContent(
     onNavigateBack: () -> Unit,
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
+    fromGame: Boolean = false,
 ) {
     SettingsContent(
         state,
@@ -64,6 +67,7 @@ internal fun GameSettingsContent(
         snackbarHostState = snackbarHostState,
         modifier = modifier,
         game = game,
+        fromGame = fromGame,
     )
 }
 
@@ -91,12 +95,12 @@ private fun GinSettings(
     val chooseRival = { rival: GinDifficulty -> onIntent(SettingsIntent.SetGinDifficulty(rival)) }
     when (CardGamesTheme.formFactor) {
         FormFactor.PHONE ->
-            SettingsGroup(title = "Opponent") {
+            SettingsGroup(title = MainCopy.SettingsPage.OPPONENT) {
                 GinDifficulty.entries.forEachIndexed { index, rival ->
                     if (index > 0) SettingsDivider()
                     SettingsRadioRow(
                         label = rival.opponentName,
-                        caption = "${rival.levelName} · ${rival.style}",
+                        caption = MainCopy.SettingsPage.rival(rival.levelName, rival.style),
                         selected = gin.difficulty == rival,
                         onClick = { chooseRival(rival) },
                     )
@@ -104,19 +108,19 @@ private fun GinSettings(
             }
         // The rivals side by side, each with their avatar.
         FormFactor.TABLET ->
-            SettingsGroup(title = "Opponent", surface = false) {
+            SettingsGroup(title = MainCopy.SettingsPage.OPPONENT, surface = false) {
                 SettingsChoiceCards(
                     options = GinDifficulty.entries,
                     selected = gin.difficulty,
                     onSelect = chooseRival,
                     label = { it.opponentName },
-                    caption = { "${it.levelName} · ${it.style}" },
+                    caption = { MainCopy.SettingsPage.rival(it.levelName, it.style) },
                 ) { RivalAvatar(it, size = CHOICE_AVATAR) }
             }
     }
-    SettingsGroup(title = "Match") {
+    SettingsGroup(title = MainCopy.SettingsPage.MATCH) {
         SettingsSegmentedRow(
-            label = "Play to",
+            label = MainCopy.SettingsPage.PLAY_TO,
             options = GinMatchRules.TARGETS,
             selected = rules.target,
             optionLabel = { "$it" },
@@ -124,37 +128,36 @@ private fun GinSettings(
         )
         SettingsDivider()
         // Shown as its value, as the design has it; it's switched on and off in match setup.
-        SettingsRow(label = "Gin bonus") {
+        SettingsRow(label = MainCopy.SettingsPage.GIN_BONUS) {
             Text(
-                if (rules.ginBonus) "+${GinScoring.GIN_BONUS}" else "Off",
+                if (rules.ginBonus) MainCopy.SettingsPage.bonus(GinScoring.GIN_BONUS) else MainCopy.SettingsPage.OFF,
                 color = CardGamesTheme.colors.onTable,
                 style = CardGamesTheme.type.badge,
             )
         }
         SettingsDivider()
         SettingsToggleRow(
-            "Big Gin",
+            MainCopy.SettingsPage.BIG_GIN,
             checked = rules.bigGin,
-            caption = "+${GinScoring.BIG_GIN_BONUS} for gin using all 11 cards",
+            caption = MainCopy.SettingsPage.bigGinCaption(GinScoring.BIG_GIN_BONUS),
             onCheckedChange = { onIntent(SettingsIntent.SetGinRules(rules.copy(bigGin = it))) },
         )
     }
-    Footnote("Changes apply from your next match.")
-    SettingsGroup(title = "Helpers") {
+    Footnote(MainCopy.SettingsPage.FROM_NEXT_MATCH)
+    SettingsGroup(title = MainCopy.SettingsPage.HELPERS) {
         SettingsToggleRow(
-            "Meld hints",
+            MainCopy.SettingsPage.MELD_HINTS,
             checked = gin.meldHints,
-            caption = "Outline cards that make a meld",
             onCheckedChange = { onIntent(SettingsIntent.SetGinMeldHints(it)) },
         )
         SettingsDivider()
         SettingsToggleRow(
-            "Confirm before knocking",
+            MainCopy.SettingsPage.CONFIRM_KNOCK,
             checked = gin.confirmKnock,
             onCheckedChange = { onIntent(SettingsIntent.SetGinConfirmKnock(it)) },
         )
         SettingsDivider()
-        HintsRow("Hints per hand", gin.hints) { onIntent(SettingsIntent.SetGinHints(it)) }
+        HintsRow(MainCopy.SettingsPage.HINTS_PER_HAND, gin.hints) { onIntent(SettingsIntent.SetGinHints(it)) }
     }
 }
 
@@ -169,19 +172,19 @@ private fun SolitaireSettings(
     val tablet = CardGamesTheme.formFactor == FormFactor.TABLET
     // The tablet shows the draw modes as pictures of the waste, above the deal's other setting.
     if (tablet) {
-        SettingsGroup(title = "Draw mode", surface = false) {
+        SettingsGroup(title = MainCopy.SettingsPage.DRAW_MODE, surface = false) {
             SettingsChoiceCards(
                 options = DRAW_MODES,
                 selected = settings.drawCount,
                 onSelect = chooseDraw,
-                label = { "Draw $it" },
+                label = { MainCopy.SettingsPage.drawMode(it) },
             ) { DrawModePicture(it) }
         }
     }
-    SettingsGroup(title = "Deals") {
+    SettingsGroup(title = MainCopy.SettingsPage.DEALS) {
         if (!tablet) {
             SettingsSegmentedRow(
-                label = "Draw",
+                label = MainCopy.SettingsPage.DRAW,
                 options = DRAW_MODES,
                 selected = settings.drawCount,
                 optionLabel = { "$it" },
@@ -190,15 +193,15 @@ private fun SolitaireSettings(
             SettingsDivider()
         }
         SettingsToggleRow(
-            "Winnable deals",
+            MainCopy.SettingsPage.WINNABLE_DEALS,
             checked = settings.useSolverForWinnableDeals,
-            caption = "Every deal checked to be solvable",
+            caption = MainCopy.SettingsPage.WINNABLE_DEALS_CAPTION,
             onCheckedChange = { onIntent(SettingsIntent.SetUseSolverForWinnableDeals(it)) },
         )
     }
-    Footnote("A deal in progress keeps its own draw mode.")
-    SettingsGroup(title = "Helpers") {
-        HintsRow("Hints per deal", settings.solitaireHints) { onIntent(SettingsIntent.SetSolitaireHints(it)) }
+    Footnote(MainCopy.SettingsPage.FROM_NEXT_DEAL)
+    SettingsGroup(title = MainCopy.SettingsPage.HELPERS) {
+        HintsRow(MainCopy.SettingsPage.HINTS_PER_DEAL, settings.solitaireHints) { onIntent(SettingsIntent.SetSolitaireHints(it)) }
     }
 }
 
@@ -213,7 +216,7 @@ private fun HintsRow(
         label = label,
         options = HintLimit.entries,
         selected = selected,
-        optionLabel = { it.allowance?.toString() ?: "∞" },
+        optionLabel = { it.allowance?.toString() ?: MainCopy.SettingsPage.UNLIMITED_SYMBOL },
         onSelect = onSelect,
     )
 }
@@ -232,9 +235,9 @@ private fun Footnote(text: String) {
 private val GinDifficulty.style: String
     get() =
         when (this) {
-            GinDifficulty.EASY -> "plays it safe"
-            GinDifficulty.MEDIUM -> "knocks early"
-            GinDifficulty.HARD -> "plays to win"
+            GinDifficulty.EASY -> MainCopy.SettingsPage.PLAYS_IT_SAFE
+            GinDifficulty.MEDIUM -> MainCopy.SettingsPage.KNOCKS_EARLY
+            GinDifficulty.HARD -> MainCopy.SettingsPage.PLAYS_TO_WIN
         }
 
 private val DRAW_MODES = listOf(1, 3)

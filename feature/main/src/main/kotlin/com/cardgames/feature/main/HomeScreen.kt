@@ -45,7 +45,6 @@ import com.cardgames.core.ui.layout.FormFactor
 import com.cardgames.core.ui.rules.HowToPlaySheet
 import com.cardgames.core.ui.text.displayName
 import com.cardgames.core.ui.text.formatDuration
-import com.cardgames.core.ui.text.lineAgainst
 import com.cardgames.core.ui.text.opponentName
 import com.cardgames.core.ui.theme.CardGamesTheme
 import java.time.LocalTime
@@ -146,13 +145,13 @@ private fun PhoneHome(
                         style = CardGamesTheme.type.overline,
                         modifier = Modifier.weight(1f),
                     )
-                    TableIconButton(ParlourIcons.Sliders, contentDescription = "Settings", onClick = onOpenSettings)
+                    TableIconButton(ParlourIcons.Sliders, contentDescription = MainCopy.SETTINGS, onClick = onOpenSettings)
                 }
-                Text("Parlour Cards", color = colors.onTable, style = CardGamesTheme.type.resultTitle)
+                Text(MainCopy.APP_NAME, color = colors.onTable, style = CardGamesTheme.type.resultTitle)
                 state.continueGame?.let { summary ->
                     ContinueCard(summary, modifier = Modifier.padding(top = 14.dp)) { onIntent(HomeIntent.Resume(summary.gameId)) }
                 }
-                SectionLabel("Games", modifier = Modifier.padding(top = CardGamesTheme.spacing.md, start = 2.dp))
+                SectionLabel(MainCopy.GAMES, modifier = Modifier.padding(top = CardGamesTheme.spacing.md, start = 2.dp))
                 state.games.forEach { game ->
                     GameRow(game, state.statsLine(game)) { onIntent(HomeIntent.PlayGame(game)) }
                 }
@@ -161,9 +160,9 @@ private fun PhoneHome(
                 modifier = Modifier.padding(horizontal = CardGamesTheme.spacing.lg, vertical = CardGamesTheme.spacing.lg),
                 horizontalArrangement = Arrangement.spacedBy(CardGamesTheme.spacing.sm),
             ) {
-                TableOutlineButton(text = "Stats", onClick = onOpenStats, modifier = Modifier.weight(1f))
-                TableOutlineButton(text = "Rules", onClick = onShowRules, modifier = Modifier.weight(1f))
-                TableOutlineButton(text = "Settings", onClick = onOpenSettings, modifier = Modifier.weight(1f))
+                TableOutlineButton(text = MainCopy.STATS, onClick = onOpenStats, modifier = Modifier.weight(1f))
+                TableOutlineButton(text = MainCopy.RULES, onClick = onShowRules, modifier = Modifier.weight(1f))
+                TableOutlineButton(text = MainCopy.SETTINGS, onClick = onOpenSettings, modifier = Modifier.weight(1f))
             }
         }
     }
@@ -173,10 +172,10 @@ private fun PhoneHome(
 internal fun HomeState.statsLine(game: GameId): String? =
     ginRecord
         ?.takeIf { game == GameId.GIN_RUMMY }
-        ?.let { (rival, record) -> record.lineAgainst(rival.opponentName) }
+        ?.let { (rival, record) -> MainCopy.Home.ginRecord(rival.opponentName, record.wins, record.losses) }
         ?: stats[game]?.summaryLine(game)
 
-/** The game waiting to be picked up, on a cream card: what and where, the race so far, and Continue. */
+/** The game waiting to be picked up, on a cream card: where it's up to, what it is, the race so far, and Continue. */
 @Composable
 private fun ContinueCard(
     summary: ContinueSummary,
@@ -188,10 +187,7 @@ private fun ContinueCard(
         modifier = modifier.fillMaxWidth().background(colors.panel, ChromeShapes.Soft).padding(CardGamesTheme.spacing.lg),
         verticalArrangement = Arrangement.spacedBy(CardGamesTheme.spacing.md),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("CONTINUE", color = colors.onPanelMuted, style = CardGamesTheme.type.overline, modifier = Modifier.weight(1f))
-            Text(summary.whereLine(), color = colors.onPanelMuted, style = CardGamesTheme.type.actionSub)
-        }
+        Text(summary.whereLine(), color = colors.onPanelMuted, style = CardGamesTheme.type.actionSub)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             GameArt(summary.gameId, cardWidth = MINI_CARD, modifier = Modifier.padding(vertical = 4.dp))
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -200,7 +196,7 @@ private fun ContinueCard(
             }
         }
         PrimaryButton(
-            text = if (summary is ContinueSummary.Gin) "Continue match" else "Continue deal",
+            text = summary.continueLabel,
             onClick = onContinue,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -232,7 +228,7 @@ internal fun ProgressLine(summary: ContinueSummary) {
     }
 }
 
-/** A game in the list, outlined over a faint fill: its two cards, name, tagline and a line from its stats. */
+/** A game in the list, outlined over a faint fill: its two cards, name and a line from its stats. */
 @Composable
 private fun GameRow(
     game: GameId,
@@ -255,48 +251,44 @@ private fun GameRow(
         GameArt(game, cardWidth = MINI_CARD, modifier = Modifier.padding(vertical = 4.dp))
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(game.displayName, color = colors.onTable, style = CardGamesTheme.type.actionLabel)
-            Text(game.tagline, color = colors.onTableMuted, style = CardGamesTheme.type.bodySmall)
             statsLine?.let { Text(it, color = colors.accentOnTable, style = CardGamesTheme.type.actionSub) }
         }
     }
 }
 
-/** "Hand 7 · your turn", "Draw 1 · 3:25". */
+/** "Hand 7", "104 moves · 6:23". */
 internal fun ContinueSummary.whereLine(): String =
     when (this) {
-        is ContinueSummary.Gin -> "Hand $handNumber · ${if (yourTurn) "your turn" else "${opponent.opponentName}'s turn"}"
-        is ContinueSummary.Solitaire -> "$moves moves · ${formatDuration(elapsedSeconds)}"
+        is ContinueSummary.Gin -> MainCopy.Home.ginWhere(handNumber)
+        is ContinueSummary.Solitaire -> MainCopy.Home.solitaireWhere(moves, formatDuration(elapsedSeconds))
     }
 
 /** "Gin Rummy vs Rosa", "Solitaire · Draw 3". */
 internal fun ContinueSummary.title(): String =
     when (this) {
-        is ContinueSummary.Gin -> "Gin Rummy vs ${opponent.opponentName}"
-        is ContinueSummary.Solitaire -> "Solitaire · Draw $drawCount"
+        is ContinueSummary.Gin -> MainCopy.Home.ginTitle(opponent.opponentName)
+        is ContinueSummary.Solitaire -> MainCopy.Home.solitaireTitle(drawCount)
     }
+
+/** The Continue card's button. */
+internal val ContinueSummary.continueLabel: String
+    get() = if (this is ContinueSummary.Gin) MainCopy.Home.CONTINUE_MATCH else MainCopy.Home.CONTINUE_DEAL
 
 /** The game's line from its stats, or null before it's been played. */
 private fun GameStats.summaryLine(game: GameId): String? =
     when {
         gamesPlayed == 0 -> null
-        game == GameId.GIN_RUMMY -> "Won $gamesWon of $gamesPlayed matches"
-        else -> bestDurationSeconds?.let { "Best time ${formatDuration(it)}" } ?: "Won $gamesWon of $gamesPlayed deals"
+        game == GameId.GIN_RUMMY -> MainCopy.Home.matchesWon(gamesWon, gamesPlayed)
+        else -> bestDurationSeconds?.let { MainCopy.Home.bestTime(formatDuration(it)) } ?: MainCopy.Home.dealsWon(gamesWon, gamesPlayed)
     }
 
 /** "Good morning", "Good afternoon", "Good evening". */
 internal fun greetingFor(time: LocalTime): String =
     when (time.hour) {
-        in MORNING -> "Good morning"
-        in AFTERNOON -> "Good afternoon"
-        else -> "Good evening"
+        in MORNING -> MainCopy.Home.GOOD_MORNING
+        in AFTERNOON -> MainCopy.Home.GOOD_AFTERNOON
+        else -> MainCopy.Home.GOOD_EVENING
     }
-
-internal val GameId.tagline: String
-    get() =
-        when (this) {
-            GameId.KLONDIKE -> "Klondike · draw 1 or 3"
-            GameId.GIN_RUMMY -> "Melds and knocks vs the computer"
-        }
 
 private val MINI_CARD = 40.dp
 private val PROGRESS_BAR = 4.dp

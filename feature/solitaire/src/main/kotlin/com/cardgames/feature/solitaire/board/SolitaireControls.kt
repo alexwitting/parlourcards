@@ -13,7 +13,9 @@ import com.cardgames.core.ui.chrome.SecondaryButton
 import com.cardgames.core.ui.chrome.ToolButton
 import com.cardgames.core.ui.icons.ParlourIcons
 import com.cardgames.core.ui.layout.FormFactor
+import com.cardgames.core.ui.text.UiCopy
 import com.cardgames.core.ui.theme.CardGamesTheme
+import com.cardgames.feature.solitaire.SolitaireCopy
 import com.cardgames.feature.solitaire.SolitaireIntent
 import com.cardgames.feature.solitaire.SolitaireState
 
@@ -67,7 +69,7 @@ internal fun solitaireControls(
                     CompleteButton(
                         state.canAutoComplete,
                         onClick = { onIntent(SolitaireIntent.AutoComplete) },
-                        label = "Auto-complete",
+                        label = SolitaireCopy.Table.AUTO_COMPLETE,
                         modifier = Modifier.weight(1f),
                     )
                 },
@@ -87,22 +89,34 @@ private fun RowScope.SolitaireTools(
     gap: Dp? = null,
 ) {
     val spacer: @Composable () -> Unit = { if (gap != null) Spacer(modifier = Modifier.width(gap)) }
-    ToolButton(ParlourIcons.Undo, label = "Undo", enabled = state.canUndo, modifier = toolModifier, onClick = {
+    ToolButton(ParlourIcons.Undo, label = UiCopy.UNDO, enabled = state.canUndo, modifier = toolModifier, onClick = {
         onIntent(SolitaireIntent.Undo)
     })
     spacer()
     ToolButton(
         ParlourIcons.Lightbulb,
-        label = "Hint",
+        label = UiCopy.HINT,
         enabled = state.hintsLeft != 0,
         badge = state.hintsLeft?.takeIf { it > 0 },
         modifier = toolModifier,
         onClick = { onIntent(SolitaireIntent.Hint) },
     )
     spacer()
-    ToolButton(ParlourIcons.Restart, label = "Restart", enabled = !state.isDealing, modifier = toolModifier, onClick = requestRestart)
+    ToolButton(
+        ParlourIcons.Restart,
+        label = SolitaireCopy.Table.RESTART,
+        enabled = !state.isDealing,
+        modifier = toolModifier,
+        onClick = requestRestart,
+    )
     spacer()
-    ToolButton(ParlourIcons.Shuffle, label = "New", enabled = !state.isDealing, modifier = toolModifier, onClick = requestNewGame)
+    ToolButton(
+        ParlourIcons.Shuffle,
+        label = SolitaireCopy.Table.NEW,
+        enabled = !state.isDealing,
+        modifier = toolModifier,
+        onClick = requestNewGame,
+    )
 }
 
 /** No moves left: Undo, or a new deal. */
@@ -112,9 +126,14 @@ private fun RowScope.StuckActions(
     onIntent: (SolitaireIntent) -> Unit,
     requestNewGame: () -> Unit,
 ) {
-    SecondaryButton(text = "Undo", onClick = { onIntent(SolitaireIntent.Undo) }, enabled = state.canUndo, modifier = Modifier.weight(1f))
+    SecondaryButton(
+        text = UiCopy.UNDO,
+        onClick = { onIntent(SolitaireIntent.Undo) },
+        enabled = state.canUndo,
+        modifier = Modifier.weight(1f),
+    )
     Spacer(modifier = Modifier.width(CardGamesTheme.spacing.sm))
-    PrimaryButton(text = "New deal", onClick = requestNewGame, enabled = !state.isDealing, modifier = Modifier.weight(1f))
+    PrimaryButton(text = SolitaireCopy.Table.NEW_DEAL, onClick = requestNewGame, enabled = !state.isDealing, modifier = Modifier.weight(1f))
 }
 
 private val TOOL_WIDTH = 52.dp

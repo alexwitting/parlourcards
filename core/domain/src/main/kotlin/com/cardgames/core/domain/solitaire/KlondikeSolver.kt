@@ -3,7 +3,7 @@ package com.cardgames.core.domain.solitaire
 /**
  * Best-effort Klondike solver — pure, synchronous, no coroutines (same layering rule as
  * [KlondikeEngine]). Backs three consumers: [KlondikeDealer]'s winnable-deal guarantee,
- * [KlondikeHints]'s solver-first hint, and `SolitaireViewModel`'s stuck detection.
+ * [KlondikeHints]'s solver-first hint, and [KlondikeAutoComplete]'s draw-3 finish.
  *
  * Klondike's real-world solvability rate for random deals is well below 100% (~70-80% in the
  * literature), and even solvable deals can need a line this search doesn't find within budget —

@@ -3,6 +3,7 @@ package com.cardgames.feature.solitaire.board
 import com.cardgames.core.domain.solitaire.KlondikeMove
 import com.cardgames.core.domain.solitaire.KlondikeState
 import com.cardgames.core.ui.cards.label
+import com.cardgames.feature.solitaire.SolitaireCopy
 import com.cardgames.feature.solitaire.SolitaireState
 
 /**
@@ -23,28 +24,22 @@ internal fun hintLine(state: SolitaireState): StatusLine? =
     state.hint?.let { StatusLine(state.game.describe(it), isHint = true, trailing = hintsLeftNote(state.hintsLeft)) }
 
 /** "2 hints left" / "No hints left"; nothing when hints are unlimited. */
-internal fun hintsLeftNote(hintsLeft: Int?): String? =
-    when (hintsLeft) {
-        null -> null
-        0 -> "No hints left"
-        1 -> "1 hint left"
-        else -> "$hintsLeft hints left"
-    }
+internal fun hintsLeftNote(hintsLeft: Int?): String? = hintsLeft?.let(SolitaireCopy.Table::hintsLeft)
 
 /** A hint in words, from the position it was given for. */
 internal fun KlondikeState.describe(move: KlondikeMove): String =
     when (move) {
-        KlondikeMove.DealFromStock -> "Draw from the stock."
-        KlondikeMove.RecycleWaste -> "Turn the waste back over."
-        is KlondikeMove.TableauToFoundation -> "${tableau[move.fromPile].topCard?.label()} can go home to its foundation."
-        KlondikeMove.WasteToFoundation -> "${waste.lastOrNull()?.label()} can go home to its foundation."
+        KlondikeMove.DealFromStock -> SolitaireCopy.Table.DRAW_FROM_STOCK
+        KlondikeMove.RecycleWaste -> SolitaireCopy.Table.TURN_WASTE_OVER
+        is KlondikeMove.TableauToFoundation -> SolitaireCopy.Table.goesHome(tableau[move.fromPile].topCard?.label())
+        KlondikeMove.WasteToFoundation -> SolitaireCopy.Table.goesHome(waste.lastOrNull()?.label())
         is KlondikeMove.TableauToTableau ->
-            "${tableau[move.fromPile].cards[move.cardIndex].label()} fits on ${columnName(move.toPile)}."
+            SolitaireCopy.Table.fitsOn(tableau[move.fromPile].cards[move.cardIndex].label(), columnName(move.toPile))
         is KlondikeMove.WasteToTableau ->
-            "${waste.lastOrNull()?.label()} fits on ${columnName(move.toPile)}."
+            SolitaireCopy.Table.fitsOn(waste.lastOrNull()?.label(), columnName(move.toPile))
         is KlondikeMove.FoundationToTableau ->
-            "${foundationTop(move.suit)?.label()} can come down onto ${columnName(move.toPile)}."
+            SolitaireCopy.Table.comesDownOnto(foundationTop(move.suit)?.label(), columnName(move.toPile))
     }
 
 /** A column by its top card ("10♦"), or "the empty column". */
-private fun KlondikeState.columnName(pile: Int): String = tableau[pile].topCard?.label() ?: "the empty column"
+private fun KlondikeState.columnName(pile: Int): String = tableau[pile].topCard?.label() ?: SolitaireCopy.Table.EMPTY_COLUMN

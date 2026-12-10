@@ -136,6 +136,13 @@ UI (Compose)  →Intent→  ViewModel  →  game engines (pure, :core:domain) + 
   A `combine(...).collect { }` in `init` that drives the screen's primary state should have a
   `.catch { }` upstream of `collect` — an uncaught exception there silently ends the flow forever
   (the screen freezes with no further updates and no error shown), not just for that one tick.
+- **On-screen text** lives in copy files, not in the composables: each feature's `<Feature>Copy.kt`
+  (`MainCopy`, `GinCopy`, `SolitaireCopy`, `StatsCopy`), `:core:ui`'s `text/UiCopy.kt` (shared
+  chrome) and `text/GameText.kt` (game names, records), and the rules in `rules/RulesBlock.kt`.
+  `const val` for fixed words, functions for text with values in it, nested objects by screen area.
+  During a game the text may speak to the player ("You knocked"); outside one (Home, settings,
+  stats, How to play, new-match setup) it reads as plain labels — no "you", nothing the screen
+  already shows. Screen-reader labels follow the same rule.
 - **Time/date access:** business logic never calls `LocalDate.now()` / `LocalDateTime.now()` /
   `System.currentTimeMillis()` directly — inject `ClockProvider` (`:core:domain/time/ClockProvider.kt`)
   instead, and use `FakeClockProvider` (`:core:testing`) in tests. The sanctioned exceptions are
@@ -203,8 +210,9 @@ game should replicate the same shape, not invent a new one.
    `.ginrummy`/`.solitaire`, with a `<Game>Snapshot` save format. If the game needs an AI opponent,
    follow `GinOpponent`'s strategy-interface pattern, created per match via a factory.
 3. **Register the game:** add a `GameId` entry (`:core:domain/game/GameId.kt`); extend
-   `GameId.displayName` (`:core:ui/text/GameText.kt`, shared by Home/Stats) and `HomeScreen.kt`'s
-   `GameId.tagline`; add the route to `CardGamesNavGraph.kt` (`:app`).
+   `GameId.displayName` (`:core:ui/text/GameText.kt`, shared by Home/Stats); add the route to
+   `CardGamesNavGraph.kt` (`:app`). The game's words go in its own `<Game>Copy.kt` (see "On-screen
+   text" above).
 4. **ViewModel:** use `UndoRedoHistory` and `GamePersistence(GameId.<GAME>, …, <Game>Snapshot::toJson,
    <Game>Snapshot::fromJson, dispatcher)` rather than hand-rolling history or save plumbing. Give
    the state a `loaded` flag (false for the constructor's stand-in) so the screen never shows a

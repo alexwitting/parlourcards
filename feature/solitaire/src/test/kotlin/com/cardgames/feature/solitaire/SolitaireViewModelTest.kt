@@ -227,22 +227,6 @@ class SolitaireViewModelTest {
         }
 
     @Test
-    fun `isStuck flags a provably unwinnable position after a no-progress recycle, and clears on the next real move`() {
-        val vm = viewModel()
-        // An incomplete "deck" (one lone card) can never reach all 52 cards in the foundations —
-        // provably unwinnable, not just unsolved-within-budget, so the bounded stuck-check search
-        // returns NotFound reliably regardless of its node/deadline budget.
-        vm.overrideGameForTest(craftedState(waste = listOf(Card(Suit.CLUBS, Rank.FIVE))))
-
-        vm.play(SolitaireIntent.TapStock)
-
-        assertTrue(vm.state.value.isStuck)
-
-        vm.play(SolitaireIntent.TapStock)
-        assertFalse(vm.state.value.isStuck)
-    }
-
-    @Test
     fun `tapping a waste ace sends it to the foundation`() {
         val vm = viewModel()
         vm.overrideGameForTest(craftedState(waste = listOf(Card(Suit.HEARTS, Rank.ACE))))

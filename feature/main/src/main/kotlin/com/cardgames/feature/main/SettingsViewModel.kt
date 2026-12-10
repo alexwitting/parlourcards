@@ -151,7 +151,7 @@ class SettingsViewModel
                 runCatching { block() }
                     .onFailure {
                         Log.e(TAG, "Couldn't save the setting", it)
-                        _effects.emit(SettingsEffect.ShowSnackbar("Couldn't save the setting"))
+                        _effects.emit(SettingsEffect.ShowSnackbar(MainCopy.SettingsPage.SAVE_FAILED))
                     }
             }
         }

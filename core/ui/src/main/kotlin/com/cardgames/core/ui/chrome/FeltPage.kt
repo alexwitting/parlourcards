@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.cardgames.core.ui.icons.ParlourIcons
+import com.cardgames.core.ui.text.UiCopy
 import com.cardgames.core.ui.theme.CardGamesTheme
 
 /**
@@ -52,7 +53,7 @@ fun FeltPage(
             verticalArrangement = Arrangement.spacedBy(CardGamesTheme.spacing.lg),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(CardGamesTheme.spacing.md)) {
-                TableIconButton(ParlourIcons.Back, contentDescription = "Back", onClick = onNavigateBack)
+                TableIconButton(ParlourIcons.Back, contentDescription = UiCopy.BACK, onClick = onNavigateBack)
                 Column {
                     overline?.let { Text(it.uppercase(), color = colors.onTableMuted, style = CardGamesTheme.type.overline) }
                     Text(title, color = colors.onTable, style = CardGamesTheme.type.heading)

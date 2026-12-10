@@ -44,10 +44,11 @@ data object GinSetupRoute
 @Serializable
 data object SettingsRoute
 
-/** One game's own settings page — from Settings, or straight from that game's top bar. */
+/** One game's own settings page — from Settings, or straight from that game's top bar ([fromGame]). */
 @Serializable
 data class GameSettingsRoute(
     val game: GameId,
+    val fromGame: Boolean = false,
 )
 
 @Serializable
@@ -141,8 +142,10 @@ fun CardGamesNavGraph(modifier: Modifier = Modifier) {
             )
         }
         composable<GameSettingsRoute> { entry ->
+            val route = entry.toRoute<GameSettingsRoute>()
             GameSettingsScreen(
-                game = entry.toRoute<GameSettingsRoute>().game,
+                game = route.game,
+                fromGame = route.fromGame,
                 onNavigateBack = dropUnlessResumed { navController.popBackStack() },
             )
         }
@@ -161,13 +164,13 @@ fun CardGamesNavGraph(modifier: Modifier = Modifier) {
         composable<SolitaireRoute> {
             SolitaireScreen(
                 onNavigateBack = dropUnlessResumed { navController.popBackStack() },
-                onOpenSettings = { navController.open(GameSettingsRoute(GameId.KLONDIKE)) },
+                onOpenSettings = { navController.open(GameSettingsRoute(GameId.KLONDIKE, fromGame = true)) },
             )
         }
         composable<GinRummyRoute> {
             GinScreen(
                 onNavigateBack = dropUnlessResumed { navController.popBackStack() },
-                onOpenSettings = { navController.open(GameSettingsRoute(GameId.GIN_RUMMY)) },
+                onOpenSettings = { navController.open(GameSettingsRoute(GameId.GIN_RUMMY, fromGame = true)) },
                 onNewMatch = {
                     // Setup takes the table's place; "Keep playing" there brings the match back.
                     navController.navigate(GinSetupRoute) {

@@ -40,24 +40,24 @@ internal fun feedLine(
                 ) {
                     took(actor, upcard, before, after)
                 } else {
-                    GinFeedLine(actor, "passed on", upcard)
+                    GinFeedLine(actor, GinCopy.Feed.PASSED_ON, upcard)
                 }
             }
         is GinPhase.AwaitingDraw ->
             when {
-                after.stock.size < before.stock.size -> GinFeedLine(actor, "drew from the stock")
+                after.stock.size < before.stock.size -> GinFeedLine(actor, GinCopy.Feed.DREW)
                 topBefore != null && after.discardPile.size < before.discardPile.size -> took(actor, topBefore, before, after)
                 else -> null
             }
         is GinPhase.AwaitingDiscard ->
             when (val next = after.phase) {
-                is GinPhase.AwaitingLayoff -> GinFeedLine(actor, if (next.isGin) "went gin" else "knocked")
+                is GinPhase.AwaitingLayoff -> GinFeedLine(actor, if (next.isGin) GinCopy.Feed.WENT_GIN else GinCopy.Feed.KNOCKED)
                 else ->
                     after.discardPile
                         .lastOrNull()
                         ?.takeIf {
                             after.discardPile.size > before.discardPile.size
-                        }?.let { GinFeedLine(actor, "discarded", it) }
+                        }?.let { GinFeedLine(actor, GinCopy.Feed.DISCARDED, it) }
             }
         else -> null
     }
@@ -73,5 +73,5 @@ private fun took(
     val madeMeld =
         actor == GinPlayer.PLAYER &&
             Melds.bestPartition(after.playerHand).melds.size > Melds.bestPartition(before.playerHand).melds.size
-    return GinFeedLine(actor, "took", card, tail = "and made a new meld".takeIf { madeMeld })
+    return GinFeedLine(actor, GinCopy.Feed.TOOK, card, tail = GinCopy.Feed.MADE_A_MELD.takeIf { madeMeld })
 }

@@ -77,12 +77,12 @@ internal fun TabletHome(
             ) {
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(greeting.uppercase(), color = colors.onTableMuted, style = CardGamesTheme.type.overline)
-                    Text("Parlour Cards", color = colors.onTable, style = CardGamesTheme.type.title)
+                    Text(MainCopy.APP_NAME, color = colors.onTable, style = CardGamesTheme.type.title)
                 }
                 NavPill(
-                    NavItem(ParlourIcons.Stats, "Stats", onOpenStats),
-                    NavItem(ParlourIcons.Book, "Rules", onShowRules),
-                    NavItem(ParlourIcons.Sliders, "Settings", onOpenSettings),
+                    NavItem(ParlourIcons.Stats, MainCopy.STATS, onOpenStats),
+                    NavItem(ParlourIcons.Book, MainCopy.RULES, onShowRules),
+                    NavItem(ParlourIcons.Sliders, MainCopy.SETTINGS, onOpenSettings),
                 )
             }
             Column(
@@ -90,7 +90,7 @@ internal fun TabletHome(
                 verticalArrangement = Arrangement.spacedBy(BLOCK_GAP),
             ) {
                 state.continueGame?.let { summary -> ContinueCard(summary) { onIntent(HomeIntent.Resume(summary.gameId)) } }
-                SectionLabel("Games", modifier = Modifier.padding(start = 2.dp))
+                SectionLabel(MainCopy.GAMES, modifier = Modifier.padding(start = 2.dp))
                 GameCards(state, onIntent, modifier = Modifier.weight(1f))
             }
         }
@@ -149,15 +149,12 @@ private fun ContinueCard(
             GameFan(summary.gameId, cardWidth = FAN_CARD)
         }
         Column(modifier = Modifier.weight(1f).height(CONTINUE_PREVIEW_HEIGHT), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("CONTINUE", color = colors.onPanelMuted, style = CardGamesTheme.type.overline, modifier = Modifier.weight(1f))
-                Text(summary.whereLine(), color = colors.onPanelMuted, style = CardGamesTheme.type.actionSub)
-            }
+            Text(summary.whereLine(), color = colors.onPanelMuted, style = CardGamesTheme.type.actionSub)
             Text(summary.title(), color = colors.onPanel, style = CardGamesTheme.type.heading)
             ProgressLine(summary)
             Spacer(modifier = Modifier.weight(1f))
             PrimaryButton(
-                text = if (summary is ContinueSummary.Gin) "Continue match" else "Continue deal",
+                text = summary.continueLabel,
                 onClick = onContinue,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -187,9 +184,9 @@ private fun GameCards(
                     statsLine = state.statsLine(game),
                     action =
                         when {
-                            inProgress -> "Continue"
-                            game == GameId.GIN_RUMMY -> "New match"
-                            else -> "Play"
+                            inProgress -> MainCopy.Home.CONTINUE
+                            game == GameId.GIN_RUMMY -> MainCopy.Home.NEW_MATCH
+                            else -> MainCopy.Home.PLAY
                         },
                     height = cardHeight,
                 ) { onIntent(HomeIntent.PlayGame(game)) }
@@ -199,7 +196,7 @@ private fun GameCards(
 }
 
 /**
- * A game: its fan of cards on a patch of felt, then its name, what it is, a line from its stats
+ * A game: its fan of cards on a patch of felt, then its name, a line from its stats
  * (or "Not played"), and a cream button. The whole card is the button; it gives a little when pressed.
  */
 @Composable
@@ -231,9 +228,8 @@ private fun GameCard(
         FeltPanel(modifier = Modifier.width(GAME_FELT_WIDTH).fillMaxHeight()) { GameFan(game, cardWidth = FAN_CARD) }
         Column(modifier = Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
             Text(game.displayName, color = colors.onTable, style = CardGamesTheme.type.title, maxLines = 1)
-            Text(game.tagline, color = colors.onTableMuted, style = CardGamesTheme.type.body, maxLines = 1)
             Text(
-                statsLine ?: "Not played",
+                statsLine ?: MainCopy.Home.NOT_PLAYED,
                 color = if (statsLine != null) colors.accentOnTable else colors.onTableMuted,
                 style = CardGamesTheme.type.actionSub,
                 maxLines = 1,

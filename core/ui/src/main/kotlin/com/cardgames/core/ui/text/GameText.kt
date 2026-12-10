@@ -34,7 +34,10 @@ val GinDifficulty.levelName: String
 val GinDifficulty.initials: String
     get() = opponentName.take(2)
 
-/** The record against [name] in a line: "You lead Rosa 12 – 10", "Rosa leads 10 – 8", "Level with Rosa 3 – 3". */
+/**
+ * The record against [name] in a line, for the match result in a game: "You lead Rosa 12 – 10",
+ * "Rosa leads 10 – 8", "Level with Rosa 3 – 3".
+ */
 fun Record.lineAgainst(name: String): String =
     when {
         wins > losses -> "You lead $name $wins – $losses"
@@ -42,14 +45,8 @@ fun Record.lineAgainst(name: String): String =
         else -> "Level with $name $wins – $losses"
     }
 
-/** The record on a rival's own card, where the name is already shown: "You lead 8 – 2", "Leads 4 – 1". */
-fun Record.shortLine(): String =
-    when {
-        played == 0 -> "Not played yet"
-        wins > losses -> "You lead $wins – $losses"
-        wins < losses -> "Leads $losses – $wins"
-        else -> "Level $wins – $losses"
-    }
+/** The record on a rival's card in match setup, where the name is already shown: "8 – 2", wins first. */
+fun Record.shortLine(): String = if (played == 0) "Not played yet" else "$wins – $losses"
 
 /** "m:ss" for a play time or best time. */
 fun formatDuration(totalSeconds: Int): String {

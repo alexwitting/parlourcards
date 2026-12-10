@@ -140,26 +140,26 @@ internal fun GinContent(
         Box(modifier = modifier) {
             GameScaffold(
                 game = GameId.GIN_RUMMY,
-                pill = "Hand ${game.handNumber} · First to ${game.rules.target}",
+                pill = GinCopy.handPill(game.handNumber, game.rules.target),
                 pause =
                     GamePause(
-                        overline = "Hand ${game.handNumber} · vs ${state.opponentName}",
-                        leaveLabel = "Leave match",
+                        overline = GinCopy.Screen.pauseOverline(game.handNumber, state.opponentName),
+                        leaveLabel = GinCopy.Screen.LEAVE_MATCH,
                         onLeave = onNavigateBack,
                         actions =
                             listOf(
                                 PauseAction(
-                                    "Restart this hand",
+                                    GinCopy.Screen.RESTART_HAND,
                                     ParlourIcons.Restart,
                                     enabled = handInPlay,
                                 ) { onIntent(GinIntent.RestartHand) },
                                 PauseAction(
-                                    "Redo",
+                                    GinCopy.Screen.REDO,
                                     ParlourIcons.Redo,
                                     enabled = state.canRedo && state.isPlayerTurn,
                                 ) { onIntent(GinIntent.Redo) },
                                 // Setup first: this match is only given up if a new one is dealt.
-                                PauseAction("New match", ParlourIcons.Shuffle) { onNewMatch() },
+                                PauseAction(GinCopy.NEW_MATCH, ParlourIcons.Shuffle) { onNewMatch() },
                             ),
                     ),
                 onOpenSettings = onOpenSettings,
@@ -305,14 +305,18 @@ private fun rememberGinMotion(
     }
 }
 
-/** The card following the finger during a drag — a plain, lifted copy in a brass ring. */
+/**
+ * The card following the finger during a drag — a plain, lifted copy in a brass ring. The stock's
+ * card stays face down until it lands in the hand: a drag let go anywhere else puts it back, so
+ * showing it would let the player peek at the stock for free.
+ */
 @Composable
 private fun GinDragGhost(
     game: GinState,
     source: GinDragSource,
 ) {
     val card = game.cardFor(source) ?: return
-    PlayingCard(card = card, faceUp = true, lifted = true, ring = CardGamesTheme.colors.accent)
+    PlayingCard(card = card, faceUp = source != GinDragSource.StockTop, lifted = true, ring = CardGamesTheme.colors.accent)
 }
 
 /** Cards outside a motion's choreography (the hand re-flowing, a fan closing up) glide along the flight token. */

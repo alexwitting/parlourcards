@@ -38,7 +38,7 @@ class SettingsContentSmokeTest {
 
         composeTestRule.onNodeWithText("Settings").assertIsDisplayed()
         composeTestRule.onNodeWithText("Gin Rummy").performScrollTo().assertIsDisplayed()
-        composeTestRule.onNodeWithText("Rosa · to 100 · meld hints on").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText("Rosa · to 100").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText("Draw 3 · winnable deals").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText("Reduce motion").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText("Version").performScrollTo().assertIsDisplayed()

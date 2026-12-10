@@ -34,6 +34,7 @@ import com.cardgames.core.ui.motion.LocalReduceMotion
 import com.cardgames.core.ui.motion.spring
 import com.cardgames.core.ui.text.formatDuration
 import com.cardgames.core.ui.theme.CardGamesTheme
+import com.cardgames.feature.solitaire.SolitaireCopy
 import com.cardgames.feature.solitaire.motion.SolitaireMotionTokens
 
 /** Time and moves on a soft card under the top bar, split by a hairline. */
@@ -51,9 +52,9 @@ internal fun ScoreCard(
                 .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Figure(formatDuration(elapsedSeconds), "Time", SolitaireTags.TIME, Modifier.weight(1f))
+        Figure(formatDuration(elapsedSeconds), SolitaireCopy.TIME, SolitaireTags.TIME, Modifier.weight(1f))
         Box(modifier = Modifier.width(1.dp).height(22.dp).background(colors.lineOnTable))
-        Figure("$moves", "Moves", SolitaireTags.MOVES, Modifier.weight(1f))
+        Figure("$moves", SolitaireCopy.MOVES, SolitaireTags.MOVES, Modifier.weight(1f))
     }
 }
 
@@ -96,7 +97,7 @@ internal fun StatusRow(line: StatusLine) {
 @Composable
 internal fun NoMovesMessage() {
     val colors = CardGamesTheme.colors
-    Text("No moves left", color = colors.onPanel, style = CardGamesTheme.type.actionLabel)
+    Text(SolitaireCopy.Table.NO_MOVES_LEFT, color = colors.onPanel, style = CardGamesTheme.type.actionLabel)
 }
 
 /**
@@ -109,7 +110,7 @@ internal fun CompleteButton(
     enabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    label: String = "Complete",
+    label: String = SolitaireCopy.Table.COMPLETE,
     pulseOnAppear: Boolean = false,
 ) {
     val feedback = LocalGameFeedback.current

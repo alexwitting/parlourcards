@@ -16,7 +16,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.zIndex
 import com.cardgames.core.domain.cards.Card
+import com.cardgames.core.domain.cards.Rank
+import com.cardgames.core.domain.cards.Suit
 import com.cardgames.core.domain.solitaire.KlondikeState
 import com.cardgames.core.ui.cards.LocalSmallCardFaces
 import com.cardgames.core.ui.table.MovableCard
@@ -47,7 +50,12 @@ internal fun SolitaireTable(
         BoxWithConstraints(modifier = modifier.widthIn(max = CardGamesTheme.spacing.maxBoardWidth)) {
             val columnWidth = m.columnWidthFor(DpSize(maxWidth, maxHeight))
             Column(modifier = Modifier.fillMaxSize().padding(top = m.tableTop)) {
-                FoundationRow(game, look, input, cards, columnWidth, foundationModifier)
+                // A card in flight draws as part of the pile it's heading for, in that pile's place in
+                // the draw order. The foundations come first, so cards flying up to them (Complete
+                // sends the whole table) would pass under the columns and the draw pile: while any
+                // are on their way, the foundation row draws above the rest.
+                val raised = if (game.cardsGoingHome(look.moving)) Modifier.zIndex(FLIGHT_Z) else Modifier
+                FoundationRow(game, look, input, cards, columnWidth, foundationModifier.then(raised))
                 Spacer(modifier = Modifier.height(m.foundationGap))
                 Tableau(game, look, input, cards, modifier = Modifier.weight(1f))
                 if (aboveDrawRow != null) {
@@ -61,3 +69,10 @@ internal fun SolitaireTable(
         }
     }
 }
+
+/** Whether any of [moving] is on its way to a foundation (it already lies there in this position). */
+private fun KlondikeState.cardsGoingHome(moving: Map<Card, Int>): Boolean =
+    moving.isNotEmpty() &&
+        Suit.entries.any { suit -> (0 until foundationCount(suit)).any { Card(suit, Rank.entries[it]) in moving } }
+
+private const val FLIGHT_Z = 1f

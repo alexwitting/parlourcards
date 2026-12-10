@@ -30,6 +30,7 @@ import com.cardgames.core.ui.chrome.ChromeShapes
 import com.cardgames.core.ui.text.initials
 import com.cardgames.core.ui.text.opponentName
 import com.cardgames.core.ui.theme.CardGamesTheme
+import com.cardgames.feature.ginrummy.GinCopy
 
 /** A line of the gin maths on its cream card; the total in green. */
 @Composable
@@ -78,7 +79,7 @@ internal fun HandSummary(
                 size = ginResultMetrics.smallAvatar,
             )
             Text(title, color = colors.onPanel, style = CardGamesTheme.type.rowLabel, modifier = Modifier.weight(1f))
-            Text("Deadwood", color = colors.onPanelMuted, style = CardGamesTheme.type.actionSub)
+            Text(GinCopy.DEADWOOD, color = colors.onPanelMuted, style = CardGamesTheme.type.actionSub)
             Text("$deadwood", color = if (won) colors.good else colors.bad, style = CardGamesTheme.type.tally)
         }
         MiniHand(handGroups(game, player), cardWidth = ginResultMetrics.summaryCard)
@@ -169,7 +170,13 @@ internal fun layoffLine(
 ): String? {
     val cards = game.laidOffOnto(knocker).takeIf { it.isNotEmpty() } ?: return null
     val list = cards.joinToString(" ") { it.label() }
-    return if (knocker == GinPlayer.PLAYER) "$opponentName laid off $list on your melds" else "You laid off $list on $opponentName's melds"
+    return if (knocker ==
+        GinPlayer.PLAYER
+    ) {
+        GinCopy.Outcome.laidOffOnYours(opponentName, list)
+    } else {
+        GinCopy.Outcome.youLaidOff(opponentName, list)
+    }
 }
 
 private const val MINI_STEP_FRACTION = 0.45f

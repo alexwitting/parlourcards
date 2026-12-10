@@ -84,17 +84,18 @@ private fun GinStats(
     val tablet = CardGamesTheme.formFactor == FormFactor.TABLET
     var showingMatches by rememberSaveable { mutableStateOf(false) }
     Headline(
-        figure = if (gin.matches == 0) "—" else "${gin.winPercent}%",
-        title = "Matches won",
-        detail = "${gin.wins} of ${gin.matches} · best streak ${gin.bestStreak}",
+        figure = if (gin.matches == 0) StatsCopy.NONE else StatsCopy.Game.percent(gin.winPercent),
+        title = StatsCopy.Game.MATCHES_WON,
+        detail = StatsCopy.Game.ginDetail(gin.wins, gin.matches, gin.bestStreak),
     )
     Tiles(
-        "${gin.gins}" to "Gins",
-        "${gin.undercuts}" to "Undercuts",
-        (if (gin.bestHand > 0) "+${gin.bestHand}" else "—") to "Best hand",
-        (gin.averageKnockDeadwood?.let { String.format(Locale.getDefault(), "%.1f", it) } ?: "—") to "Avg deadwood at knock",
+        "${gin.gins}" to StatsCopy.Game.GINS,
+        "${gin.undercuts}" to StatsCopy.Game.UNDERCUTS,
+        (if (gin.bestHand > 0) "+${gin.bestHand}" else StatsCopy.NONE) to StatsCopy.Game.BEST_HAND,
+        (gin.averageKnockDeadwood?.let { String.format(Locale.getDefault(), "%.1f", it) } ?: StatsCopy.NONE) to
+            StatsCopy.Game.AVG_KNOCK_DEADWOOD,
     )
-    SettingsGroup(title = "By opponent") {
+    SettingsGroup(title = StatsCopy.Game.BY_OPPONENT) {
         GinDifficulty.entries.forEachIndexed { index, rival ->
             if (index > 0) SettingsDivider()
             OpponentRow(rival, gin.byOpponent.getValue(rival).wins, gin.byOpponent.getValue(rival).losses)
@@ -102,12 +103,12 @@ private fun GinStats(
         // The tablet opens the match list in this pane's place; the phone unfolds it below.
         if (tablet && matches.isNotEmpty()) {
             SettingsDivider()
-            SettingsChevronRow(label = "All matches", onClick = onShowAllMatches)
+            SettingsChevronRow(label = StatsCopy.ALL_MATCHES, onClick = onShowAllMatches)
         }
     }
     if (!tablet && matches.isNotEmpty()) {
         TableOutlineButton(
-            text = if (showingMatches) "Hide matches" else "All matches",
+            text = if (showingMatches) StatsCopy.HIDE_MATCHES else StatsCopy.ALL_MATCHES,
             onClick = { showingMatches = !showingMatches },
             modifier = Modifier.fillMaxWidth(),
         )
@@ -122,7 +123,9 @@ internal fun MatchList(matches: List<MatchLine>) {
         matches.forEachIndexed { index, match ->
             if (index > 0) SettingsDivider()
             SettingsRow(
-                label = (if (match.won) "Won" else "Lost") + (match.opponent?.let { " vs ${it.opponentName}" } ?: ""),
+                label =
+                    (if (match.won) StatsCopy.Game.WON else StatsCopy.Game.LOST) +
+                        (match.opponent?.let { StatsCopy.Game.versus(it.opponentName) } ?: ""),
                 caption = match.day,
             ) {
                 Text(
@@ -141,22 +144,25 @@ private fun SolitaireStats(
     recentWins: List<WinLine>,
 ) {
     Headline(
-        figure = if (solitaire.deals == 0) "—" else "${solitaire.solvedPercent}%",
-        title = "Deals solved",
-        detail = "${solitaire.solved} of ${solitaire.deals} · current streak ${solitaire.currentStreak}",
+        figure = if (solitaire.deals == 0) StatsCopy.NONE else StatsCopy.Game.percent(solitaire.solvedPercent),
+        title = StatsCopy.Game.DEALS_SOLVED,
+        detail = StatsCopy.Game.solitaireDetail(solitaire.solved, solitaire.deals, solitaire.currentStreak),
     )
     Tiles(
-        (solitaire.bestSeconds?.let(::formatDuration) ?: "—") to "Best time",
-        (solitaire.averageSeconds?.let(::formatDuration) ?: "—") to "Average time",
-        (solitaire.fewestMoves?.toString() ?: "—") to "Fewest moves",
-        "${solitaire.bestStreak}" to "Best streak",
+        (solitaire.bestSeconds?.let(::formatDuration) ?: StatsCopy.NONE) to StatsCopy.Game.BEST_TIME,
+        (solitaire.averageSeconds?.let(::formatDuration) ?: StatsCopy.NONE) to StatsCopy.Game.AVERAGE_TIME,
+        (solitaire.fewestMoves?.toString() ?: StatsCopy.NONE) to StatsCopy.Game.FEWEST_MOVES,
+        "${solitaire.bestStreak}" to StatsCopy.Game.BEST_STREAK,
     )
-    SettingsGroup(title = "By draw mode") {
+    SettingsGroup(title = StatsCopy.Game.BY_DRAW_MODE) {
         solitaire.byDrawMode.entries.forEachIndexed { index, (mode, line) ->
             if (index > 0) SettingsDivider()
-            SettingsRow(label = "Draw $mode", caption = "${line.solved} of ${line.played}") {
+            SettingsRow(label = StatsCopy.Game.drawMode(mode), caption = StatsCopy.Game.ofPlayed(line.solved, line.played)) {
                 Text(
-                    "Best ${line.bestSeconds?.let(::formatDuration) ?: "—"} · Avg ${line.averageSeconds?.let(::formatDuration) ?: "—"}",
+                    StatsCopy.Game.bestAndAverage(
+                        line.bestSeconds?.let(::formatDuration) ?: StatsCopy.NONE,
+                        line.averageSeconds?.let(::formatDuration) ?: StatsCopy.NONE,
+                    ),
                     color = CardGamesTheme.colors.onTableMuted,
                     style = CardGamesTheme.type.bodySmall,
                 )
@@ -164,11 +170,11 @@ private fun SolitaireStats(
         }
     }
     if (recentWins.isNotEmpty()) {
-        SettingsGroup(title = "Recent wins") {
+        SettingsGroup(title = StatsCopy.Game.RECENT_WINS) {
             recentWins.forEachIndexed { index, win ->
                 if (index > 0) SettingsDivider()
                 SettingsRow(label = formatDuration(win.seconds), caption = win.day) {
-                    if (win.best) TableChip("BEST", fill = CardGamesTheme.colors.accent, ink = CardGamesTheme.colors.onAccent)
+                    if (win.best) TableChip(StatsCopy.Game.BEST, fill = CardGamesTheme.colors.accent, ink = CardGamesTheme.colors.onAccent)
                 }
             }
         }
@@ -261,7 +267,17 @@ private fun OpponentRow(
                     style = CardGamesTheme.type.rowCaption,
                     modifier = Modifier.weight(1f).padding(bottom = 1.dp),
                 )
-                Text(if (wins + losses == 0) "—" else "$wins – $losses", color = colors.onTable, style = CardGamesTheme.type.badge)
+                Text(
+                    if (wins + losses ==
+                        0
+                    ) {
+                        StatsCopy.NONE
+                    } else {
+                        StatsCopy.Game.record(wins, losses)
+                    },
+                    color = colors.onTable,
+                    style = CardGamesTheme.type.badge,
+                )
             }
             Box(modifier = Modifier.fillMaxWidth().height(RECORD_BAR).background(colors.chipOnTableSoft, ChromeShapes.Pill)) {
                 if (wins + losses > 0) {

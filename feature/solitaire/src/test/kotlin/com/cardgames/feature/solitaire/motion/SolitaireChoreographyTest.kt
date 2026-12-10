@@ -136,6 +136,55 @@ class SolitaireChoreographyTest {
     }
 
     @Test
+    fun `auto-complete holds a card back until the one below it on its foundation has landed`() {
+        val queen = Card(Suit.HEARTS, Rank.QUEEN)
+        val king = Card(Suit.HEARTS, Rank.KING)
+        val from =
+            KlondikeState(
+                0L,
+                1,
+                listOf(TableauPile(listOf(king), 0)) + List(6) { emptyPile },
+                Suit.entries.associateWith { if (it == Suit.HEARTS) 11 else 13 },
+                emptyList(),
+                listOf(queen),
+            )
+        val to = from.copy(tableau = List(7) { emptyPile }, waste = emptyList(), foundations = Suit.entries.associateWith { 13 })
+        // The queen's flight from the waste is long, the king's from the top of a column short.
+        val flights = { zone: CardZone, _: CardZone -> if (zone == CardZone.Waste) 1000 else 300 }
+
+        val result = choreograph(MotionKind.AUTO_COMPLETE, from, to, flights)
+
+        val queenLands = result.timings.getValue(queen).let { it.delayMillis + it.glideMillis }
+        val kingLands = result.timings.getValue(king).let { it.delayMillis + it.glideMillis }
+        assertEquals(queenLands + 120, kingLands)
+    }
+
+    @Test
+    fun `auto-complete turns a stock card over as it sets off, not at the start`() {
+        val (eight, nine, ten) = listOf(Rank.EIGHT, Rank.NINE, Rank.TEN).map { Card(Suit.CLUBS, it) }
+        val from =
+            KlondikeState(
+                0L,
+                3,
+                List(7) { emptyPile },
+                Suit.entries.associateWith { if (it == Suit.CLUBS) 7 else 13 },
+                listOf(ten, nine),
+                listOf(eight),
+            )
+        val to = from.copy(stock = emptyList(), waste = emptyList(), foundations = Suit.entries.associateWith { 13 })
+
+        val result = choreograph(MotionKind.AUTO_COMPLETE, from, to)
+
+        // The face-up waste card doesn't turn; each stock card turns as its flight begins.
+        assertEquals(0, result.timings.getValue(eight).flipDelayMillis)
+        listOf(nine, ten).forEach { card ->
+            val timing = result.timings.getValue(card)
+            assertTrue(timing.delayMillis > 0)
+            assertEquals(timing.delayMillis, timing.flipDelayMillis)
+        }
+    }
+
+    @Test
     fun `turning the waste over flips the top few in place, then slides the stack home`() {
         val waste = Deck.standard52.take(5)
         val from = table(waste = waste)

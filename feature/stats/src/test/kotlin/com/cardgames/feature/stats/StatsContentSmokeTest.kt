@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.cardgames.core.domain.game.GameId
+import com.cardgames.core.domain.ginrummy.ai.GinDifficulty
 import com.cardgames.core.ui.theme.AppTheme
 import org.junit.Rule
 import org.junit.Test
@@ -42,5 +43,21 @@ class StatsContentSmokeTest {
         composeTestRule.onNodeWithText("2 of 4 · best streak 1").assertIsDisplayed()
         composeTestRule.onNodeWithText("+47").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText("Milo").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun matchListNamesEachRival() {
+        val matches =
+            listOf(
+                MatchLine(won = true, opponent = GinDifficulty.MEDIUM, yourScore = 112, theirScore = 64, day = "Today"),
+                MatchLine(won = false, opponent = null, yourScore = 40, theirScore = null, day = "Yesterday"),
+            )
+        composeTestRule.setContent {
+            AppTheme { MatchList(matches) }
+        }
+
+        composeTestRule.onNodeWithText("Won vs Rosa").assertIsDisplayed()
+        composeTestRule.onNodeWithText("112 – 64").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Lost").assertIsDisplayed()
     }
 }

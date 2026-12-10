@@ -16,6 +16,7 @@ import com.cardgames.core.domain.repository.SettingsRepository
 import com.cardgames.core.domain.repository.StatsRepository
 import com.cardgames.core.domain.solitaire.KlondikeAutoComplete
 import com.cardgames.core.domain.solitaire.KlondikeAutoMove
+import com.cardgames.core.domain.solitaire.KlondikeDeadEnd
 import com.cardgames.core.domain.solitaire.KlondikeDealer
 import com.cardgames.core.domain.solitaire.KlondikeEngine
 import com.cardgames.core.domain.solitaire.KlondikeHints
@@ -47,6 +48,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -229,7 +231,7 @@ class SolitaireViewModel
             }
         }
 
-        /** Starts [move]'s motion; its sound, save and any stuck check wait for the landing. */
+        /** Starts [move]'s motion; its sound and save wait for the landing. */
         private fun applyMove(
             move: KlondikeMove,
             kind: MotionKind,
@@ -238,18 +240,8 @@ class SolitaireViewModel
             if (!KlondikeEngine.isLegal(game, move)) return
             history.record(game)
             val next = KlondikeEngine.apply(game, move)
-            stuckChecker.recordMove(game, next)
             startMotion(next, kind) {
                 if (!KlondikeEngine.isWon(next)) emitEffect(feedbackFor(move, before = game, after = next))
-                if (move is KlondikeMove.RecycleWaste) {
-                    // Debounced to a whole stock cycle going nowhere; a late result is dropped
-                    // once the player has moved on.
-                    viewModelScope.launch {
-                        if (stuckChecker.checkAfterRecycle(next) && _state.value.game == next) {
-                            _state.update { it.copy(isStuck = true) }
-                        }
-                    }
-                }
             }
         }
 
@@ -293,7 +285,7 @@ class SolitaireViewModel
                 // The old game's loss and the new deal's save go together, before the cards move:
                 // leaving mid-animation must not reopen a game already counted (to be counted again).
                 abandoned?.let { game ->
-                    runPersisting("Couldn't record the abandoned game") {
+                    runPersisting(SolitaireCopy.Screen.RECORD_ABANDON_FAILED) {
                         persistence.recordResult(
                             won = false,
                             durationSeconds = duration,
@@ -420,6 +412,9 @@ class SolitaireViewModel
                     elapsedSeconds = timer.elapsedSeconds,
                     hintsLeft = latestHintLimit.remaining(hintsUsed),
                     abandonCountsAsLoss = !isWon && game.moveCount > 0 && !resultRecorded,
+                    // Known at once when the last proof covers it — even while the cards are still
+                    // on their way, so drawing in a dead game doesn't flash the tools back up.
+                    isStuck = !isWon && game in stuckChecker,
                 )
             if (settled) {
                 if (isWon) {
@@ -429,6 +424,11 @@ class SolitaireViewModel
                 }
                 finishFinder.lookFor(game, viewModelScope) {
                     _state.update { if (it.game == game && it.pending == null) it.copy(canAutoComplete = true) else it }
+                }
+                if (!isWon) {
+                    stuckChecker.check(game, viewModelScope) {
+                        _state.update { if (it.game == game && it.pending == null) it.copy(isStuck = true) else it }
+                    }
                 }
             }
         }
@@ -449,7 +449,7 @@ class SolitaireViewModel
                     hintsUsed = hintsUsed,
                     restarts = restarts.toList(),
                 )
-            runPersisting("Couldn't save your game") { persistence.save(snapshot) }
+            runPersisting(SolitaireCopy.Screen.SAVE_GAME_FAILED) { persistence.save(snapshot) }
         }
 
         private fun onGameWon(game: KlondikeState) {
@@ -458,7 +458,7 @@ class SolitaireViewModel
             val alreadyRecorded = resultRecorded
             resultRecorded = true
             _state.update { it.copy(solved = latestStats.solvedSummary(game, duration, counted = alreadyRecorded)) }
-            runPersisting("Couldn't record the win") {
+            runPersisting(SolitaireCopy.Screen.RECORD_WIN_FAILED) {
                 persistence.clear()
                 if (!alreadyRecorded) {
                     persistence.recordResult(won = true, durationSeconds = duration, moves = game.moveCount, drawCount = game.drawCount)
@@ -600,47 +600,56 @@ private suspend fun MutableStateFlow<SolitaireState>.dealForNewGame(
 }
 
 /**
- * Decides when to say "No moves left". Tracks whether anything has changed since the current stock
- * cycle began; once a whole cycle passes with no progress, a bounded solver search looks for a way
- * forward. [checkAfterRecycle] returning true means that search found none — enough for a message
- * the player can ignore, not a proof that the deal is lost.
+ * Decides when to say "No moves left": after every settled position, a search off the main thread
+ * for any way to get a card home or turn one over ([KlondikeDeadEnd]). It says so only when that's
+ * proven — the moment the position becomes a dead end, without waiting for the player to go round
+ * the stock — and a search still running when the player moves on is stopped. The latest proof is
+ * kept: once a game is dead, the moves still open (drawing, recycling, shuffling runs about) land on
+ * positions it already covers, so the message stays up at once instead of blinking off for a search.
  */
 private class StuckChecker(
     private val dispatcher: CoroutineDispatcher,
 ) {
-    private var hasProgressed = false
+    private var search: Job? = null
+    private var proof: KlondikeDeadEnd.Proof? = null
 
-    /** A foundation gaining a card, or a tableau flip — the two ways a stock cycle can matter. */
-    fun recordMove(
-        before: KlondikeState,
-        after: KlondikeState,
+    /** Whether the latest proof already shows [game] to be a dead end. */
+    operator fun contains(game: KlondikeState): Boolean = proof?.contains(game) == true
+
+    /** Looks at [game] in [scope] (dropping any earlier search), and calls [onStuck] if it's a dead end. */
+    fun check(
+        game: KlondikeState,
+        scope: CoroutineScope,
+        onStuck: () -> Unit,
     ) {
-        if (after.foundations.values.sum() > before.foundations.values.sum() ||
-            after.tableau.sumOf { it.faceDownCount } < before.tableau.sumOf { it.faceDownCount }
-        ) {
-            hasProgressed = true
+        search?.cancel()
+        if (game in this) {
+            onStuck()
+            return
         }
-    }
-
-    /** Call when [KlondikeMove.RecycleWaste] lands; suspends only when this cycle made zero progress. */
-    suspend fun checkAfterRecycle(state: KlondikeState): Boolean {
-        val stuckSoFar = !hasProgressed
-        hasProgressed = false
-        if (!stuckSoFar) return false
-        val result =
-            withContext(dispatcher) {
-                val deadline = System.nanoTime() + STUCK_CHECK_DEADLINE_MILLIS * NANOS_PER_MILLI
-                KlondikeSolver.solve(state, nodeBudget = STUCK_NODE_BUDGET, deadlineNanos = deadline)
+        search =
+            scope.launch {
+                val found =
+                    withContext(dispatcher) {
+                        val deadline = System.nanoTime() + STUCK_CHECK_DEADLINE_MILLIS * NANOS_PER_MILLI
+                        KlondikeDeadEnd.prove(game, deadlineNanos = deadline, stop = { !isActive })
+                    }
+                if (found != null) {
+                    proof = found
+                    onStuck()
+                }
             }
-        return result is KlondikeSolver.Result.NotFound
     }
 
     private companion object {
         const val NANOS_PER_MILLI = 1_000_000L
 
-        /** A stuck check should feel like a background thought, not a pause — small budget, no user is waiting on it directly. */
-        const val STUCK_CHECK_DEADLINE_MILLIS = 500L
-        const val STUCK_NODE_BUDGET = 50_000
+        /**
+         * Past this the answer is "not stuck" — it never claims one it hasn't proven. Roomy, as it
+         * runs in the background and stops as soon as the player moves on; a dead end's proof
+         * typically takes well under a tenth of this on a phone.
+         */
+        const val STUCK_CHECK_DEADLINE_MILLIS = 2_000L
     }
 }
 

@@ -93,8 +93,8 @@ internal fun dayLabel(
 ): String {
     val daysAgo = ChronoUnit.DAYS.between(day, today)
     return when {
-        daysAgo == 0L -> "Today"
-        daysAgo == 1L -> "Yesterday"
+        daysAgo == 0L -> StatsCopy.Days.TODAY
+        daysAgo == 1L -> StatsCopy.Days.YESTERDAY
         daysAgo in 2 until DAYS_IN_WEEK -> day.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault())
         else -> "${day.dayOfMonth} ${day.month.getDisplayName(TextStyle.SHORT, Locale.getDefault())}"
     }

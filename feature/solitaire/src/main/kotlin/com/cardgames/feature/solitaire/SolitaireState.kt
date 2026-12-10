@@ -35,7 +35,7 @@ data class SolitaireState(
     val isDealing: Boolean = false,
     /** The stock is shuffling before a new deal (it shakes). */
     val shuffling: Boolean = false,
-    /** A bounded solver search couldn't find further progress from here — a non-blocking, ignorable hint, not a proof. */
+    /** No card can ever go home or turn over from here, whatever is played — proven, see [com.cardgames.core.domain.solitaire.KlondikeDeadEnd]. */
     val isStuck: Boolean = false,
     /** Starting a new game now would record this one as a loss — the screen confirms first. */
     val abandonCountsAsLoss: Boolean = false,

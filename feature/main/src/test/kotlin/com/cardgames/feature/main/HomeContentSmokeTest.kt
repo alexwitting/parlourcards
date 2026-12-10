@@ -32,6 +32,6 @@ class HomeContentSmokeTest {
         composeTestRule.onNodeWithText("Gin Rummy vs Rosa").assertIsDisplayed()
         composeTestRule.onNodeWithText("Continue match").assertIsDisplayed()
         composeTestRule.onNodeWithText("Solitaire").performScrollTo().assertIsDisplayed()
-        composeTestRule.onNodeWithText("You lead Rosa 12 – 10").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText("12 – 10 vs Rosa").performScrollTo().assertIsDisplayed()
     }
 }

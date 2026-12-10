@@ -41,6 +41,7 @@ import com.cardgames.core.ui.layout.FormFactor
 import com.cardgames.core.ui.motion.CardGamesMotion
 import com.cardgames.core.ui.motion.tween
 import com.cardgames.core.ui.rules.HowToPlaySheet
+import com.cardgames.core.ui.text.UiCopy
 import com.cardgames.core.ui.text.displayName
 import com.cardgames.core.ui.theme.CardGamesTheme
 
@@ -128,8 +129,8 @@ fun GameScaffold(
                         }
                     } +
                         listOf(
-                            PauseAction("How to play", ParlourIcons.Book) { showingRules = true },
-                            PauseAction("Settings", ParlourIcons.Sliders) {
+                            PauseAction(UiCopy.HOW_TO_PLAY, ParlourIcons.Book) { showingRules = true },
+                            PauseAction(UiCopy.SETTINGS, ParlourIcons.Sliders) {
                                 paused = false
                                 onOpenSettings()
                             },
@@ -178,11 +179,11 @@ private fun GameTopBar(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = metrics.topBarInset),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    TableIconButton(ParlourIcons.Pause, contentDescription = "Pause", onClick = onPause)
+                    TableIconButton(ParlourIcons.Pause, contentDescription = UiCopy.PAUSE, onClick = onPause)
                     Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
                         TablePill(pill ?: game.displayName)
                     }
-                    TableIconButton(ParlourIcons.Sliders, contentDescription = "Settings", onClick = onOpenSettings)
+                    TableIconButton(ParlourIcons.Sliders, contentDescription = UiCopy.SETTINGS, onClick = onOpenSettings)
                 }
             // Two groups pushed apart: Pause and the score card (as wide as it needs, up to its cap),
             // then the pill and Settings.
@@ -193,7 +194,7 @@ private fun GameTopBar(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Row(modifier = Modifier.weight(1f, fill = false), verticalAlignment = Alignment.CenterVertically) {
-                        TableIconButton(ParlourIcons.Pause, contentDescription = "Pause", onClick = onPause)
+                        TableIconButton(ParlourIcons.Pause, contentDescription = UiCopy.PAUSE, onClick = onPause)
                         if (scoreCard != null) {
                             Spacer(modifier = Modifier.width(CardGamesTheme.spacing.md))
                             Box(modifier = Modifier.widthIn(max = metrics.scoreCardMaxWidth)) { scoreCard() }
@@ -203,7 +204,7 @@ private fun GameTopBar(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         TablePill(pill ?: game.displayName)
                         Spacer(modifier = Modifier.width(CardGamesTheme.spacing.md))
-                        TableIconButton(ParlourIcons.Sliders, contentDescription = "Settings", onClick = onOpenSettings)
+                        TableIconButton(ParlourIcons.Sliders, contentDescription = UiCopy.SETTINGS, onClick = onOpenSettings)
                     }
                 }
         }

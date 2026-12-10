@@ -36,6 +36,7 @@ import com.cardgames.core.ui.icons.ParlourIcons
 import com.cardgames.core.ui.layout.FormFactor
 import com.cardgames.core.ui.motion.CardGamesMotion
 import com.cardgames.core.ui.motion.tween
+import com.cardgames.core.ui.text.UiCopy
 import com.cardgames.core.ui.theme.CardGamesTheme
 
 /** What the bottom panel is doing right now — one mode at a time, the most pressing first. */
@@ -100,32 +101,32 @@ internal fun GinPanelStatus(
     when (val panel = ginPanel(state)) {
         GinPanel.Blocked ->
             Message(
-                title = "Hand blocked",
-                detail = "Only two cards left in the stock, so nobody scores.",
+                title = GinCopy.Panel.HAND_BLOCKED,
+                detail = GinCopy.Panel.HAND_BLOCKED_DETAIL,
             )
         is GinPanel.LayingOff ->
             Text(
                 when {
-                    panel.gin && panel.knocker == GinPlayer.PLAYER -> "You went ${if (panel.bigGin) "Big Gin" else "gin"}!"
-                    panel.gin -> "${state.opponentName} went ${if (panel.bigGin) "Big Gin" else "gin"}!"
-                    panel.knocker == GinPlayer.PLAYER -> "You knocked. ${state.opponentName} lays off what fits…"
-                    else -> "${state.opponentName} knocked. Laying off what fits…"
+                    panel.gin && panel.knocker == GinPlayer.PLAYER -> GinCopy.Panel.wentGin(GinCopy.YOU, panel.bigGin)
+                    panel.gin -> GinCopy.Panel.wentGin(state.opponentName, panel.bigGin)
+                    panel.knocker == GinPlayer.PLAYER -> GinCopy.Panel.youKnocked(state.opponentName)
+                    else -> GinCopy.Panel.theyKnocked(state.opponentName)
                 },
                 color = colors.onPanel,
                 style = CardGamesTheme.type.bodySmall,
             )
         is GinPanel.GoingOut ->
             when (panel.offer) {
-                GinOffer.BigGin -> Message("Big Gin", accent = true)
-                is GinOffer.Gin -> Message("Gin", accent = true)
+                GinOffer.BigGin -> Message(GinCopy.BIG_GIN, accent = true)
+                is GinOffer.Gin -> Message(GinCopy.GIN, accent = true)
             }
         GinPanel.ConfirmingKnock ->
             // Knock mode: the suggested throw is lifted; any other card can be picked, then Knock — or
             // dragged to the pile.
-            Message("Knock with ${state.knockCard?.label().orEmpty()}?", note = "${knockDeadwood(state)} deadwood")
+            Message(GinCopy.Panel.knockWith(state.knockCard?.label().orEmpty()), note = GinCopy.Panel.deadwoodNote(knockDeadwood(state)))
         is GinPanel.CantDiscard ->
             Text(
-                "You can't throw back the ${panel.card.label()} you just took.",
+                GinCopy.Panel.cantThrowBack(panel.card.label()),
                 color = colors.bad,
                 style = CardGamesTheme.type.bodySmall,
             )
@@ -135,7 +136,7 @@ internal fun GinPanelStatus(
             // On a tablet the choice is under the piles and the brass ring says it melds: the panel stays as in play.
             if (partners.isNotEmpty() && CardGamesTheme.formFactor == FormFactor.PHONE) {
                 Text(
-                    "${panel.card.label()} would meld with your ${partners.joinToString(" and ") { it.label() }}",
+                    GinCopy.Panel.wouldMeld(panel.card.label(), partners.map { it.label() }),
                     color = colors.onPanelMuted,
                     style = CardGamesTheme.type.bodySmall,
                 )
@@ -158,24 +159,28 @@ internal fun RowScope.GinPanelActions(
     when (val panel = ginPanel(state)) {
         GinPanel.Blocked ->
             PrimaryButton(
-                text = "Redeal",
+                text = GinCopy.Panel.REDEAL,
                 onClick = { onIntent(GinIntent.NextHand) },
                 modifier = Modifier.weight(1f),
             )
         is GinPanel.GoingOut -> {
-            SecondaryButton(text = "Keep playing", onClick = { onIntent(GinIntent.DismissGinOffer) }, modifier = Modifier.weight(1f))
+            SecondaryButton(
+                text = GinCopy.Panel.KEEP_PLAYING,
+                onClick = { onIntent(GinIntent.DismissGinOffer) },
+                modifier = Modifier.weight(1f),
+            )
             Spacer(modifier = gap)
             PrimaryButton(
-                text = if (panel.offer == GinOffer.BigGin) "Go Big Gin" else "Go Gin",
+                text = if (panel.offer == GinOffer.BigGin) GinCopy.Panel.GO_BIG_GIN else GinCopy.Panel.GO_GIN,
                 onClick = { onIntent(GinIntent.GoGin) },
                 modifier = Modifier.weight(1f),
             )
         }
         GinPanel.ConfirmingKnock -> {
-            SecondaryButton(text = "Not yet", onClick = { onIntent(GinIntent.CancelKnock) }, modifier = Modifier.weight(1f))
+            SecondaryButton(text = GinCopy.Panel.NOT_YET, onClick = { onIntent(GinIntent.CancelKnock) }, modifier = Modifier.weight(1f))
             Spacer(modifier = gap)
             PrimaryButton(
-                text = "Knock",
+                text = GinCopy.KNOCK,
                 onClick = { onIntent(GinIntent.ConfirmKnock) },
                 modifier = Modifier.weight(1f),
             )
@@ -184,10 +189,10 @@ internal fun RowScope.GinPanelActions(
             if (CardGamesTheme.formFactor == FormFactor.TABLET) {
                 PlayActions(state, onIntent, withTools)
             } else {
-                SecondaryButton(text = "Pass", onClick = { onIntent(GinIntent.PassUpcard) }, modifier = Modifier.weight(1f))
+                SecondaryButton(text = GinCopy.PASS, onClick = { onIntent(GinIntent.PassUpcard) }, modifier = Modifier.weight(1f))
                 Spacer(modifier = gap)
                 PrimaryButton(
-                    text = "Take ${panel.card.label()}",
+                    text = GinCopy.take(panel.card.label()),
                     onClick = { onIntent(GinIntent.TakeUpcard) },
                     modifier = Modifier.weight(1f),
                 )
@@ -209,7 +214,14 @@ private fun RowScope.PlayActions(
     }
     // Label only: whether it's enabled, and the deadwood meter above it, say the rest.
     PrimaryButton(
-        text = if (state.isOpponentsTurn && CardGamesTheme.formFactor == FormFactor.TABLET) "${state.opponentName}'s turn" else "Knock",
+        text =
+            if (state.isOpponentsTurn &&
+                CardGamesTheme.formFactor == FormFactor.TABLET
+            ) {
+                GinCopy.Panel.theirTurn(state.opponentName)
+            } else {
+                GinCopy.KNOCK
+            },
         enabled = state.canKnock,
         onClick = { onIntent(GinIntent.Knock) },
         modifier = Modifier.weight(1f),
@@ -277,7 +289,7 @@ private fun DeadwoodRow(
         horizontalArrangement = Arrangement.spacedBy(CardGamesTheme.spacing.md),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Deadwood", color = colors.onPanel, style = CardGamesTheme.type.pill, modifier = Modifier.alignByBaseline())
+            Text(GinCopy.DEADWOOD, color = colors.onPanel, style = CardGamesTheme.type.pill, modifier = Modifier.alignByBaseline())
             Text(
                 "$figure",
                 color = if (over) colors.bad else colors.good,
@@ -298,8 +310,8 @@ private fun DeadwoodRow(
             }
         }
         when {
-            over -> MeterChip("${figure - limit} over", fill = colors.badBg, ink = colors.bad, modifier = reveal)
-            else -> MeterChip("Knock ready", fill = colors.goodBg, ink = colors.good, modifier = reveal)
+            over -> MeterChip(GinCopy.Panel.over(figure - limit), fill = colors.badBg, ink = colors.bad, modifier = reveal)
+            else -> MeterChip(GinCopy.Panel.KNOCK_READY, fill = colors.goodBg, ink = colors.good, modifier = reveal)
         }
     }
 }
@@ -345,14 +357,14 @@ internal fun RowScope.GinTools(
     val handFinished = phase is GinPhase.HandOver || phase is GinPhase.MatchOver || phase is GinPhase.AwaitingLayoff
     ToolButton(
         ParlourIcons.Undo,
-        label = "Undo",
+        label = UiCopy.UNDO,
         enabled = state.canUndo && !handFinished && state.pending?.kind != GinMotionKind.DEAL && !state.isOpponentsTurn,
         onClick = { onIntent(GinIntent.Undo) },
     )
     if (spaced) Spacer(modifier = Modifier.width(CardGamesTheme.spacing.sm))
     ToolButton(
         ParlourIcons.Lightbulb,
-        label = "Hint",
+        label = UiCopy.HINT,
         enabled = state.isPlayerTurn && state.hintsLeft != 0,
         badge = state.hintsLeft?.takeIf { it > 0 },
         onClick = { onIntent(GinIntent.Hint) },

@@ -21,9 +21,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import com.cardgames.core.domain.cards.Card
 import com.cardgames.core.domain.cards.Deck
@@ -69,8 +72,12 @@ internal class BoardLook(
     val targets: Set<SolitaireDropTarget> = emptySet(),
     val hidden: Set<Card> = emptySet(),
     val stock: StockLook = StockLook(),
-    /** The cards the move in flight is carrying, which a pile keeps visible until they've landed. */
-    val moving: Set<Card> = emptySet(),
+    /**
+     * The cards the move in flight is carrying, which a pile keeps visible until they've landed —
+     * each with its place in the pile it's leaving (0 at the bottom), so a card still waiting to set
+     * off stays stacked as it was.
+     */
+    val moving: Map<Card, Int> = emptyMap(),
 )
 
 /** How the stock is dressed this frame. */
@@ -148,7 +155,13 @@ internal fun Modifier.dressed(
     }.alpha(if (card in look.hidden) 0f else 1f)
 }
 
-/** The four foundations across the top, each a drop target ([FoundationSlots]). */
+/**
+ * The four foundations across the top, each a drop target ([FoundationSlots]). The slots (the
+ * empty-suit glyph, the arrival ring, taps and drops) and the cards are two layers: every card of
+ * every foundation is drawn in one shared layer ([FoundationCards]), so a card flying home passes
+ * over the cards resting on the other foundations — drawn inside its own slot, it slid under every
+ * slot to the right of it, which Complete, sending cards to all four at once, made plain.
+ */
 @Composable
 internal fun FoundationRow(
     game: KlondikeState,
@@ -158,8 +171,11 @@ internal fun FoundationRow(
     columnWidth: Dp,
     modifier: Modifier = Modifier,
 ) {
-    FoundationSlots(columnWidth, modifier, slotModifier = { Modifier.trackPile(input, CardZone.Foundation(it)) }) { suit ->
-        FoundationPile(game, suit, look, input, cards)
+    Box(modifier = modifier.fillMaxWidth()) {
+        FoundationSlots(columnWidth, slotModifier = { Modifier.trackPile(input, CardZone.Foundation(it)) }) { suit ->
+            FoundationSlot(game, suit, look, input)
+        }
+        FoundationCards(game, look, input, cards, columnWidth, Modifier.matchParentSize())
     }
 }
 
@@ -178,14 +194,55 @@ internal fun FoundationSlots(
     val m = solitaireMetrics
     Row(
         modifier = modifier.fillMaxWidth().padding(horizontal = m.boardMargin + m.foundationInset),
-        horizontalArrangement =
-            m.foundationSpacing?.let { Arrangement.spacedBy(it, Alignment.CenterHorizontally) } ?: Arrangement.SpaceBetween,
+        horizontalArrangement = m.foundationArrangement,
     ) {
         Suit.entries.forEach { suit ->
             Box(modifier = Modifier.pileBox(columnWidth * m.foundationScale).then(slotModifier(suit))) { slot(suit) }
         }
     }
 }
+
+/** How the four foundations spread across the row — the slots and the card layer both use it. */
+private val SolitaireMetrics.foundationArrangement: Arrangement.Horizontal
+    get() = foundationSpacing?.let { Arrangement.spacedBy(it, Alignment.CenterHorizontally) } ?: Arrangement.SpaceBetween
+
+/**
+ * Every foundation's cards in one layer, each placed in its suit's slot (laid out by the same
+ * arrangement as [FoundationSlots], so they sit exactly on them). Cards in flight draw above every
+ * resting card, the higher rank on top.
+ */
+@Composable
+private fun FoundationCards(
+    game: KlondikeState,
+    look: BoardLook,
+    input: BoardInput,
+    cards: (Card) -> MovableCard,
+    columnWidth: Dp,
+    modifier: Modifier = Modifier,
+) {
+    val m = solitaireMetrics
+    val arrangement = m.foundationArrangement
+    val slotWidth = columnWidth * m.foundationScale
+    Layout(
+        modifier = modifier.padding(horizontal = m.boardMargin + m.foundationInset),
+        content = { Suit.entries.forEach { suit -> FoundationPile(game, suit, look, input, cards) } },
+    ) { measurables, constraints ->
+        val slotPx = slotWidth.roundToPx()
+        val slots = Suit.entries.size
+        val xs = IntArray(slots)
+        with(arrangement) { arrange(constraints.maxWidth, IntArray(slots) { slotPx }, layoutDirection, xs) }
+        val placed = measurables.map { it.measure(Constraints.fixedWidth(slotPx)) to it.layoutId as FoundationSpot }
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            placed.forEach { (placeable, spot) -> placeable.place(xs[spot.suit.ordinal], 0, zIndex = spot.z) }
+        }
+    }
+}
+
+/** A foundation card's slot and its place in the shared layer's draw order. */
+internal data class FoundationSpot(
+    val suit: Suit,
+    val z: Float,
+)
 
 /**
  * The draw pile at the bottom centre, within thumb reach: the stock (its count under it) and the
