@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.cardgames.core.ui.icons.ParlourIcons
+import com.cardgames.core.ui.text.UiCopy
 import com.cardgames.core.ui.theme.CardGamesTheme
 
 /**
@@ -67,8 +68,12 @@ fun PauseMenu(
                             ChromeShapes.Pill,
                         ).padding(horizontal = CardGamesTheme.spacing.md, vertical = 5.dp),
             )
-            Text("Paused", color = colors.onPanel, style = CardGamesTheme.type.resultTitle, modifier = Modifier.padding(top = 2.dp))
-            PrimaryButton(text = "Resume", onClick = onResume, modifier = Modifier.fillMaxWidth().padding(top = CardGamesTheme.spacing.lg))
+            Text(UiCopy.PAUSED, color = colors.onPanel, style = CardGamesTheme.type.resultTitle, modifier = Modifier.padding(top = 2.dp))
+            PrimaryButton(
+                text = UiCopy.RESUME,
+                onClick = onResume,
+                modifier = Modifier.fillMaxWidth().padding(top = CardGamesTheme.spacing.lg),
+            )
             Column(modifier = Modifier.padding(top = CardGamesTheme.spacing.sm)) {
                 actions.forEach { action ->
                     MenuRow(action.label, action.icon, colors.onPanel, enabled = action.enabled, chevron = true, onClick = action.onClick)

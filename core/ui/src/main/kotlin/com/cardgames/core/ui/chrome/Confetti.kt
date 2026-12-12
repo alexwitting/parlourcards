@@ -26,8 +26,8 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * Confetti over a win — brass, burgundy, sage, cream and deep brass flecks that burst in from
- * just above the top edge, fanning down and out across the screen, slow as they spread, then
+ * Confetti over a win — brass, burgundy, sage, cream and deep brass flecks that burst from
+ * out of sight above the top edge, fanning down and out across the screen, slow as they spread, then
  * drift down, swaying and turning, and loop round from the top. Under Reduce motion it's still: the
  * flecks lie along the top edge and down both sides ([sideDepth] deep). The burst waits
  * [startAfterMillis] — by default the win screens' fade-in ([CardGamesMotion.Base], at the Card
@@ -120,7 +120,7 @@ private fun stillPlace(
 
 private const val CONFETTI_PIECES = 180
 private val CONFETTI_SIDE_DEPTH = 150.dp
-private const val BURST_TOP = -12f
+private const val BURST_TOP = -80f
 private const val DESIGN_WIDTH = 380f
 private const val SIDE_EVERY = 3
 private const val X_STRIDE = 53
@@ -145,7 +145,8 @@ private const val NANOS_PER_SECOND = 1e9f
 private const val NOT_STARTED = -1f
 
 // Motion, in design units (1/380 of the width) and seconds. The burst throws each fleck from
-// BURST_TOP (just out of sight above the middle of the top edge) down and out — a fan from nearly
+// BURST_TOP (well out of sight above the middle of the top edge, so the pop itself is never seen and
+// the flecks come in already spread across the width) down and out — a fan from nearly
 // straight right, through down, to nearly straight left — and drag slows it; it then falls at its
 // own pace and comes back in above the top, CONFETTI_WRAP units out of sight each way.
 private const val DRAG = 2.4f

@@ -83,6 +83,20 @@ class MainScreenshotTest {
             )
         }
 
+    /** Opened from the game's top bar: the page ends with Sound & feel. */
+    @Test
+    fun solitaireSettingsFromGame() =
+        composeTestRule.snapshot {
+            GameSettingsContent(
+                GameId.KLONDIKE,
+                SettingsState(),
+                onIntent = {},
+                onNavigateBack = {},
+                snackbarHostState = SnackbarHostState(),
+                fromGame = true,
+            )
+        }
+
     @Test
     fun home_tablet() =
         composeTestRule.snapshot(size = ScreenSize.TABLET) {

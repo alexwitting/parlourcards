@@ -51,6 +51,7 @@ import com.cardgames.core.ui.motion.tween
 import com.cardgames.core.ui.table.LocalCardPivot
 import com.cardgames.core.ui.table.MovableCard
 import com.cardgames.core.ui.theme.CardGamesTheme
+import com.cardgames.feature.ginrummy.GinCopy
 import com.cardgames.feature.ginrummy.GinIntent
 import com.cardgames.feature.ginrummy.motion.ginMotionDistances
 
@@ -88,8 +89,8 @@ internal fun InPlay(
                         val change = deadwoodChange(card)
                         val tag =
                             when {
-                                card == look.selected -> if (change > 0) "+$change pts" else "−${-change} pts"
-                                card == look.drawn -> "NEW"
+                                card == look.selected -> GinCopy.Table.pointsChange(change)
+                                card == look.drawn -> GinCopy.Table.NEW_CARD
                                 else -> null
                             }
                         cards(card)(

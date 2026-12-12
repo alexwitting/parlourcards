@@ -52,7 +52,7 @@ internal fun UiDevice.drawFromStock(draws: Int) {
  */
 internal fun UiDevice.playGin() {
     findObject(By.text("Gin Rummy"))?.click() ?: error("No Gin Rummy row on Home")
-    wait(Until.findObject(By.text("Deal the cards")), TIMEOUT)?.click()
+    wait(Until.findObject(By.text("Deal")), TIMEOUT)?.click()
     check(wait(Until.hasObject(By.res("gin:stock")), DEAL_TIMEOUT)) { "The Gin table didn't show" }
     var discarded = false
     val deadline = System.currentTimeMillis() + TURN_TIMEOUT

@@ -27,7 +27,10 @@ sealed interface RulesBlock {
     ) : RulesBlock
 }
 
-/** Each game's rules page — what How to play shows on that game's tab. */
+/**
+ * Each game's rules page — what How to play shows on that game's tab. This file is the rules' copy:
+ * plain labels and instructions, never "you".
+ */
 val GameId.rules: List<RulesBlock>
     get() =
         when (this) {
@@ -39,8 +42,8 @@ private val GinRules =
     listOf(
         RulesBlock.Heading("The goal"),
         RulesBlock.Paragraph(
-            "Form melds with your ten cards, then knock to end the hand with as little leftover deadwood as possible. " +
-                "First to the match's target — 100 points unless you chose another — wins.",
+            "Form melds from a ten-card hand, then knock to end the hand with as little leftover deadwood as possible. " +
+                "First to the match target (100 by default) wins.",
         ),
         RulesBlock.Heading("Melds"),
         RulesBlock.Cards(
@@ -52,9 +55,9 @@ private val GinRules =
         RulesBlock.Paragraph(
             "Three or more cards in a row of one suit, or three or four of the same rank. Each card belongs to one meld at a time.",
         ),
-        RulesBlock.Heading("Your turn"),
+        RulesBlock.Heading("A turn"),
         RulesBlock.Paragraph(
-            "Draw one card from the stock or the discard pile, then discard one. You can’t throw back a card you just took from the pile.",
+            "Draw one card from the stock or the discard pile, then discard one. A card taken from the discard pile can’t go straight back.",
         ),
         RulesBlock.Heading("Scoring"),
         RulesBlock.Table(

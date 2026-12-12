@@ -38,6 +38,7 @@ import com.cardgames.core.ui.layout.FormFactor
 import com.cardgames.core.ui.motion.CardGamesMotion
 import com.cardgames.core.ui.motion.LocalReduceMotion
 import com.cardgames.core.ui.motion.tween
+import com.cardgames.core.ui.text.UiCopy
 import com.cardgames.core.ui.theme.CardGamesTheme
 
 /**
@@ -99,7 +100,7 @@ fun <T : Any> ListDetailPage(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(CardGamesTheme.spacing.md),
                 ) {
-                    TableIconButton(ParlourIcons.Back, contentDescription = "Back", onClick = onNavigateBack)
+                    TableIconButton(ParlourIcons.Back, contentDescription = UiCopy.BACK, onClick = onNavigateBack)
                     Text(title, color = CardGamesTheme.colors.onTable, style = CardGamesTheme.type.heading)
                 }
                 list()
@@ -150,7 +151,7 @@ private fun DetailHeader(header: PaneHeader) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(CardGamesTheme.spacing.md),
     ) {
-        header.onBack?.let { TableIconButton(ParlourIcons.Back, contentDescription = "Back", onClick = it) }
+        header.onBack?.let { TableIconButton(ParlourIcons.Back, contentDescription = UiCopy.BACK, onClick = it) }
         Column {
             header.overline?.let { Text(it.uppercase(), color = colors.onTableMuted, style = CardGamesTheme.type.overline) }
             Text(header.title, color = colors.onTable, style = CardGamesTheme.type.heading)

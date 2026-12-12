@@ -12,6 +12,7 @@ import com.cardgames.core.domain.repository.SettingsRepository
 import com.cardgames.core.domain.repository.StatsRepository
 import com.cardgames.core.domain.stats.Record
 import com.cardgames.core.domain.stats.recordAgainst
+import com.cardgames.feature.ginrummy.GinCopy
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -129,7 +130,7 @@ class GinSetupViewModel
                     .onSuccess { _effects.emit(GinSetupEffect.StartMatch) }
                     .onFailure {
                         Log.e(TAG, "Couldn't save the match setup", it)
-                        _effects.emit(GinSetupEffect.ShowSnackbar("Couldn't save your choices"))
+                        _effects.emit(GinSetupEffect.ShowSnackbar(GinCopy.Setup.SAVE_FAILED))
                     }
             }
         }

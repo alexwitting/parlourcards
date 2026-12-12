@@ -105,16 +105,16 @@ internal fun SolvedScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 TablePrimaryButton(
-                    text = "Deal again",
+                    text = SolitaireCopy.Solved.DEAL_AGAIN,
                     onClick = onDealAgain,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                TableSecondaryButton(text = "Back to games", onClick = onBack, modifier = Modifier.fillMaxWidth())
+                TableSecondaryButton(text = SolitaireCopy.Solved.BACK_TO_GAMES, onClick = onBack, modifier = Modifier.fillMaxWidth())
             }
         }
         TableIconButton(
             ParlourIcons.Back,
-            contentDescription = "Back to games",
+            contentDescription = SolitaireCopy.Solved.BACK_TO_GAMES,
             onClick = onBack,
             modifier = Modifier.statusBarsPadding().padding(start = spacing.md, top = 6.dp),
         )
@@ -183,8 +183,8 @@ private fun SolvedTitle(summary: SolvedSummary) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text("Klondike · Draw ${summary.drawCount}".uppercase(), color = colors.onTableMuted, style = CardGamesTheme.type.overline)
-        Text("Solved", color = colors.accent, style = CardGamesTheme.type.victory)
+        Text(SolitaireCopy.drawMode(summary.drawCount).uppercase(), color = colors.onTableMuted, style = CardGamesTheme.type.overline)
+        Text(SolitaireCopy.Solved.TITLE, color = colors.accent, style = CardGamesTheme.type.victory)
     }
     Column(
         modifier =
@@ -195,9 +195,9 @@ private fun SolvedTitle(summary: SolvedSummary) {
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
-            Tile(formatDuration(summary.seconds), "Time", Modifier.weight(1f))
-            Tile("${summary.moves}", "Moves", Modifier.weight(1f))
-            Tile("${summary.streak}", "Streak", Modifier.weight(1f))
+            Tile(formatDuration(summary.seconds), SolitaireCopy.TIME, Modifier.weight(1f))
+            Tile("${summary.moves}", SolitaireCopy.MOVES, Modifier.weight(1f))
+            Tile("${summary.streak}", SolitaireCopy.STREAK, Modifier.weight(1f))
         }
         BestTimeRow(summary)
     }
@@ -244,12 +244,18 @@ private fun BestTimeRow(summary: SolvedSummary) {
         }
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                if (summary.isNewBest) "A new best time" else "Best time is still ${formatDuration(summary.bestSeconds)}",
+                if (summary.isNewBest) {
+                    SolitaireCopy.Solved.NEW_BEST
+                } else {
+                    SolitaireCopy.Solved.bestStill(
+                        formatDuration(summary.bestSeconds),
+                    )
+                },
                 color = colors.onTable,
                 style = CardGamesTheme.type.rowLabel,
             )
             Text(
-                "Won ${summary.gamesWon} of ${summary.gamesPlayed} deals · $percent%",
+                SolitaireCopy.Solved.wonDeals(summary.gamesWon, summary.gamesPlayed, percent),
                 color = colors.onTableMuted,
                 style = CardGamesTheme.type.rowCaption,
             )
@@ -289,24 +295,24 @@ private fun SolvedCard(summary: SolvedSummary) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(CardGamesTheme.spacing.md),
     ) {
-        Text("Klondike · Draw ${summary.drawCount}".uppercase(), color = colors.onPanelMuted, style = CardGamesTheme.type.overline)
-        Text("Solved", color = colors.accent, style = CardGamesTheme.type.victory)
+        Text(SolitaireCopy.drawMode(summary.drawCount).uppercase(), color = colors.onPanelMuted, style = CardGamesTheme.type.overline)
+        Text(SolitaireCopy.Solved.TITLE, color = colors.accent, style = CardGamesTheme.type.victory)
         Row(modifier = Modifier.fillMaxWidth().padding(top = CardGamesTheme.spacing.sm), verticalAlignment = Alignment.CenterVertically) {
-            CardFigure(formatDuration(counted(summary.seconds)), "Time", Modifier.weight(1f))
+            CardFigure(formatDuration(counted(summary.seconds)), SolitaireCopy.TIME, Modifier.weight(1f))
             Box(modifier = Modifier.width(1.dp).height(FIGURE_DIVIDER).background(colors.panelLine))
-            CardFigure("${counted(summary.moves)}", "Moves", Modifier.weight(1f))
+            CardFigure("${counted(summary.moves)}", SolitaireCopy.MOVES, Modifier.weight(1f))
             Box(modifier = Modifier.width(1.dp).height(FIGURE_DIVIDER).background(colors.panelLine))
-            CardFigure("${counted(summary.streak)}", "Streak", Modifier.weight(1f))
+            CardFigure("${counted(summary.streak)}", SolitaireCopy.STREAK, Modifier.weight(1f))
         }
         Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(colors.panelLine))
         val percent = if (summary.gamesPlayed == 0) 0 else summary.gamesWon * PERCENT / summary.gamesPlayed
         Text(
-            if (summary.isNewBest) "A new best time" else "Best time is still ${formatDuration(summary.bestSeconds)}",
+            if (summary.isNewBest) SolitaireCopy.Solved.NEW_BEST else SolitaireCopy.Solved.bestStill(formatDuration(summary.bestSeconds)),
             color = colors.onPanel,
             style = CardGamesTheme.type.rowLabel,
         )
         Text(
-            "Won ${summary.gamesWon} of ${summary.gamesPlayed} deals · $percent%",
+            SolitaireCopy.Solved.wonDeals(summary.gamesWon, summary.gamesPlayed, percent),
             color = colors.onPanelMuted,
             style = CardGamesTheme.type.rowCaption,
         )

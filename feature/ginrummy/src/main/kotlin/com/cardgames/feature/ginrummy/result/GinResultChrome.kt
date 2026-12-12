@@ -42,6 +42,7 @@ import com.cardgames.core.ui.chrome.ChromeShapes
 import com.cardgames.core.ui.icons.ParlourIcons
 import com.cardgames.core.ui.text.lineAgainst
 import com.cardgames.core.ui.theme.CardGamesTheme
+import com.cardgames.feature.ginrummy.GinCopy
 import com.cardgames.feature.ginrummy.opponentName
 import kotlin.math.hypot
 
@@ -185,7 +186,7 @@ internal fun RaceCard(
             val before = score - (gained?.takeIf { it.first == player }?.second ?: 0)
             val mine = player == GinPlayer.PLAYER
             RaceRow(
-                name = if (mine) "You" else opponentName,
+                name = if (mine) GinCopy.YOU else opponentName,
                 score = score,
                 before = before,
                 target = target,
@@ -195,8 +196,8 @@ internal fun RaceCard(
         }
         Text(
             buildString {
-                if (target > you) append("${target - you} points from the match · ")
-                append("boxes ${game.boxes.getValue(GinPlayer.PLAYER)} – ${game.boxes.getValue(GinPlayer.OPPONENT)}")
+                if (target > you) append(GinCopy.Match.toTheMatch(target - you))
+                append(GinCopy.boxes(game.boxes.getValue(GinPlayer.PLAYER), game.boxes.getValue(GinPlayer.OPPONENT)))
             },
             color = colors.onTableMuted,
             style = CardGamesTheme.type.toolLabel,
@@ -250,8 +251,8 @@ internal fun FinalScoreCard(
     val target = game.rules.target
     ResultCard {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            FinalFigure("$you", "You", colors.onPanel, Modifier.weight(1f))
-            Text("FINAL", color = colors.onPanelDisabled, style = CardGamesTheme.type.overline)
+            FinalFigure("$you", GinCopy.YOU, colors.onPanel, Modifier.weight(1f))
+            Text(GinCopy.Match.FINAL, color = colors.onPanelDisabled, style = CardGamesTheme.type.overline)
             FinalFigure("$them", opponentName, colors.bad, Modifier.weight(1f))
         }
         val goal = colors.onPanel
@@ -275,12 +276,12 @@ internal fun FinalScoreCard(
         )
         Row(modifier = Modifier.fillMaxWidth()) {
             Text(
-                "Boxes ${game.boxes.getValue(GinPlayer.PLAYER)} – ${game.boxes.getValue(GinPlayer.OPPONENT)}",
+                GinCopy.Match.boxesLine(game.boxes.getValue(GinPlayer.PLAYER), game.boxes.getValue(GinPlayer.OPPONENT)),
                 color = colors.onPanelMuted,
                 style = CardGamesTheme.type.toolLabel,
                 modifier = Modifier.weight(1f),
             )
-            Text("Goal $target", color = colors.onPanelMuted, style = CardGamesTheme.type.toolLabel)
+            Text(GinCopy.Match.goal(target), color = colors.onPanelMuted, style = CardGamesTheme.type.toolLabel)
         }
     }
 }
@@ -343,14 +344,18 @@ internal fun OverallRecordRow(
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 when {
-                    record.wins > record.losses -> "Still ahead overall"
-                    record.wins < record.losses -> "Behind overall"
-                    else -> "Level overall"
+                    record.wins > record.losses -> GinCopy.Match.AHEAD_OVERALL
+                    record.wins < record.losses -> GinCopy.Match.BEHIND_OVERALL
+                    else -> GinCopy.Match.LEVEL_OVERALL
                 },
                 color = colors.onTable,
                 style = CardGamesTheme.type.rowLabel,
             )
-            Text("${record.lineAgainst(opponentName)} in matches", color = colors.onTableMuted, style = CardGamesTheme.type.rowCaption)
+            Text(
+                GinCopy.Match.inMatches(record.lineAgainst(opponentName)),
+                color = colors.onTableMuted,
+                style = CardGamesTheme.type.rowCaption,
+            )
         }
     }
 }
@@ -368,7 +373,7 @@ internal fun HomeTile(onClick: () -> Unit) {
                 .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(ParlourIcons.Home, contentDescription = "Home", tint = colors.onTable, modifier = Modifier.size(24.dp))
+        Icon(ParlourIcons.Home, contentDescription = GinCopy.HOME, tint = colors.onTable, modifier = Modifier.size(24.dp))
     }
 }
 

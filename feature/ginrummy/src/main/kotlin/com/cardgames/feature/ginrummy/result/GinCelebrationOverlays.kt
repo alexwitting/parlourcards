@@ -39,6 +39,7 @@ import com.cardgames.core.ui.motion.spring
 import com.cardgames.core.ui.motion.tween
 import com.cardgames.core.ui.text.opponentName
 import com.cardgames.core.ui.theme.CardGamesTheme
+import com.cardgames.feature.ginrummy.GinCopy
 import com.cardgames.feature.ginrummy.GinIntent
 import com.cardgames.feature.ginrummy.GinUiState
 import com.cardgames.feature.ginrummy.board.fade
@@ -79,9 +80,9 @@ internal fun ColumnScope.GinCelebration(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(ginResultMetrics.blockGap),
     ) {
-        OverlineChip("Hand ${game.handNumber} · Zero deadwood")
+        OverlineChip(GinCopy.Results.ginOverline(game.handNumber))
         Text(
-            "GIN!",
+            GinCopy.Results.GIN_SHOUT,
             color = colors.accent,
             style = CardGamesTheme.type.shout.copy(shadow = Shadow(colors.actionBase, Offset(0f, base))),
             modifier =
@@ -94,10 +95,23 @@ internal fun ColumnScope.GinCelebration(
         )
         GinHandFan(handGroups(game, GinPlayer.PLAYER), modifier = Modifier.padding(top = CardGamesTheme.spacing.md))
         ResultCard(modifier = Modifier.graphicsLayer { alpha = figures.value }) {
-            if (bonus > 0) SumRow(if (bonus > GIN_BONUS_PLAIN) "Big Gin bonus" else "Gin bonus", "+$bonus")
-            SumRow("${state.opponentName}'s deadwood", "+${result.defenderDeadwood}")
+            if (bonus >
+                0
+            ) {
+                SumRow(
+                    if (bonus >
+                        GIN_BONUS_PLAIN
+                    ) {
+                        GinCopy.Results.BIG_GIN_BONUS
+                    } else {
+                        GinCopy.Results.GIN_BONUS
+                    },
+                    GinCopy.Results.plus(bonus),
+                )
+            }
+            SumRow(GinCopy.Results.theirDeadwood(state.opponentName), GinCopy.Results.plus(result.defenderDeadwood))
             Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(colors.panelLine))
-            SumRow("This hand", "+${result.pointsScored}", emphasis = true)
+            SumRow(GinCopy.Results.THIS_HAND, GinCopy.Results.plus(result.pointsScored), emphasis = true)
         }
         if (matchOver != null) MatchBanner(game, matchOver, state.opponentName)
     }
@@ -105,12 +119,12 @@ internal fun ColumnScope.GinCelebration(
         HomeTile(onHome)
         if (matchOver != null) {
             TablePrimaryButton(
-                text = "Rematch ${state.opponentName}",
+                text = GinCopy.rematch(state.opponentName),
                 onClick = { onIntent(GinIntent.NewMatchAgainst(state.opponent)) },
                 modifier = Modifier.weight(1f),
             )
         } else {
-            TablePrimaryButton(text = "Next hand", onClick = { onIntent(GinIntent.NextHand) }, modifier = Modifier.weight(1f))
+            TablePrimaryButton(text = GinCopy.NEXT_HAND, onClick = { onIntent(GinIntent.NextHand) }, modifier = Modifier.weight(1f))
         }
     }
 }
@@ -168,7 +182,7 @@ private fun GinHandFan(
             groups.kinds.forEachIndexed { index, run ->
                 val tint = colors.meld[index % colors.meld.size]
                 TableChip(
-                    if (run) "RUN" else "SET",
+                    if (run) GinCopy.Results.RUN else GinCopy.Results.SET,
                     fill = tint.copy(alpha = MELD_CHIP_ALPHA),
                     ink = lerp(tint, colors.onTable, MELD_CHIP_INK),
                 )

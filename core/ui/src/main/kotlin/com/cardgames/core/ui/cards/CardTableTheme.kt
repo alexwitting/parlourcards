@@ -65,7 +65,7 @@ data class CardTableColors(
     /** Bold card names inside the action pill. */
     val feedEmphasis: Color = hint,
     /**
-     * Brass text straight on the felt (Home's "Rosa leads 8 – 0", a stats headline figure) — the
+     * Brass text straight on the felt (Home's "8 – 0 vs Rosa", a stats headline figure) — the
      * accent unless a pack's felt is too light for it to read.
      */
     val accentOnTable: Color = accent,

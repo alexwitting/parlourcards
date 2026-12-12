@@ -9,11 +9,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -35,11 +39,13 @@ import com.cardgames.core.ui.motion.CardGamesMotion
 import com.cardgames.core.ui.motion.LocalReduceMotion
 import com.cardgames.core.ui.motion.scaledMillis
 import com.cardgames.core.ui.motion.tween
+import com.cardgames.core.ui.table.CardGlide
 import com.cardgames.core.ui.table.MovableCard
 import com.cardgames.core.ui.theme.CardGamesTheme
 import com.cardgames.feature.solitaire.SolitaireIntent
 import com.cardgames.feature.solitaire.motion.SolitaireMotionTokens
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 @Composable
@@ -177,16 +183,15 @@ internal fun WastePile(
 }
 
 /**
- * Every card of [suit]'s foundation, stacked, with the top one playable back down. The slot rings
- * briefly when a card arrives (0 → 4dp → 0), and shows the suit faintly while empty.
+ * A foundation's place: the suit shown faintly while it's empty, a drop target that takes a tap too,
+ * and a brief ring when a card arrives (0 → 4dp → 0). Its cards are drawn over it by [FoundationPile].
  */
 @Composable
-internal fun FoundationPile(
+internal fun FoundationSlot(
     game: KlondikeState,
     suit: Suit,
     look: BoardLook,
     input: BoardInput,
-    cards: (Card) -> MovableCard,
 ) {
     val colors = CardGamesTheme.colors
     val count = game.foundationCount(suit)
@@ -218,36 +223,107 @@ internal fun FoundationPile(
                 Modifier
                     .targetRing(isTarget && count == 0)
                     .then(
-                        if (pulse.value >
-                            0f
-                        ) {
+                        if (pulse.value > 0f) {
                             Modifier.cardRing(colors.accent.copy(alpha = pulse.value), PULSE_WIDTH * pulse.value)
                         } else {
                             Modifier
                         },
                     ),
         )
-        val lowestMoving = (0 until count).firstOrNull { Card(suit, Rank.entries[it]) in look.moving }
-        repeat(count) { index ->
-            val card = Card(suit, Rank.entries[index])
+    }
+}
+
+/**
+ * Every card of [suit]'s foundation, stacked, with the top one playable back down — emitted into
+ * the foundations' shared card layer, each tagged with its slot and draw order ([FoundationSpot]).
+ */
+@Composable
+internal fun FoundationPile(
+    game: KlondikeState,
+    suit: Suit,
+    look: BoardLook,
+    input: BoardInput,
+    cards: (Card) -> MovableCard,
+) {
+    val count = game.foundationCount(suit)
+    val isTarget = SolitaireDropTarget.Foundation(suit) in look.targets
+    val lowestMoving = (0 until count).firstOrNull { Card(suit, Rank.entries[it]) in look.moving }
+    repeat(count) { index ->
+        val card = Card(suit, Rank.entries[index])
+        key(card) {
             val isTop = index == count - 1
+            val glide = look.glide(card)
+            val inFlight = card in look.moving
+            val flight =
+                if (!inFlight) {
+                    Flight.AT_REST
+                } else if (rememberTakenOff(glide, look.moving)) {
+                    Flight.FLYING
+                } else {
+                    Flight.WAITING
+                }
+            val spot = Modifier.layoutId(FoundationSpot(suit, foundationCardZ(index, flight, leftFrom = look.moving[card] ?: 0)))
             cards(card)(
                 true,
-                look.glide(card),
+                glide,
                 0f,
                 if (isTop) {
                     val source = SolitaireDragSource.Foundation(suit)
-                    Modifier
+                    spot
                         .dragSource(input.dragState, source, enabled = input.enabled)
                         .tapOrHold(enabled = input.enabled, onHold = { input.onIntent(SolitaireIntent.Hold(source)) }) {
                             input.onIntent(SolitaireIntent.TapFoundation(suit))
                         }.dressed(card, look, isTargetTop = isTarget)
                 } else {
-                    Modifier.alpha(if (foundationCardShown(index, count, lowestMoving)) 1f else 0f)
+                    spot.alpha(if (foundationCardShown(index, count, lowestMoving)) 1f else 0f)
                 },
             )
         }
     }
+}
+
+/**
+ * Whether a card on its way home has set off yet: Complete staggers the flights, so a card can sit
+ * waiting where it was for a while after the move ([CardGlide.Tween.delayMillis], scaled to the
+ * card speed). Reset for each move ([moving] changes with it).
+ */
+@Composable
+private fun rememberTakenOff(
+    glide: CardGlide,
+    moving: Map<Card, Int>,
+): Boolean {
+    val wait = scaledMillis((glide as? CardGlide.Tween)?.delayMillis ?: 0)
+    var takenOff by remember(glide, moving) { mutableStateOf(wait <= 0) }
+    LaunchedEffect(glide, moving) {
+        if (!takenOff) {
+            delay(wait.toLong())
+            takenOff = true
+        }
+    }
+    return takenOff
+}
+
+/** Where a foundation card is in a move: resting home, still waiting where it was, or on its way. */
+internal enum class Flight { AT_REST, WAITING, FLYING }
+
+/**
+ * A foundation card's draw order in the shared layer. At rest, the higher rank on top (the pile).
+ * Waiting to set off, it still lies where it was — a column, the waste, the stock — stacked as it
+ * was there ([leftFrom], its place in that pile). Flying, above everything, the higher rank on top
+ * again, as it lands on the one before.
+ */
+internal fun foundationCardZ(
+    index: Int,
+    flight: Flight,
+    leftFrom: Int = 0,
+): Float {
+    val ranks = Rank.entries.size
+    val deck = Suit.entries.size * ranks
+    return when (flight) {
+        Flight.AT_REST -> index
+        Flight.WAITING -> ranks + leftFrom
+        Flight.FLYING -> ranks + deck + index
+    }.toFloat()
 }
 
 /** The sage ring on an empty slot that's a valid destination. */

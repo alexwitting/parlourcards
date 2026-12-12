@@ -33,6 +33,7 @@ import com.cardgames.core.ui.motion.tween
 import com.cardgames.core.ui.table.CardGlide
 import com.cardgames.core.ui.table.MovableCard
 import com.cardgames.core.ui.theme.CardGamesTheme
+import com.cardgames.feature.ginrummy.GinCopy
 import com.cardgames.feature.ginrummy.GinHint
 import com.cardgames.feature.ginrummy.GinIntent
 import com.cardgames.feature.ginrummy.GinUiState
@@ -227,9 +228,9 @@ internal fun bubbleFor(
     when {
         thinking -> Bubble.Thinking
         !playerToMove -> null
-        phase is GinPhase.UpcardDecision -> Bubble.Says("Your pick!")
-        phase is GinPhase.AwaitingDraw -> Bubble.Says("Your draw!")
-        phase is GinPhase.AwaitingDiscard -> Bubble.Says("Your move!")
+        phase is GinPhase.UpcardDecision -> Bubble.Says(GinCopy.Table.YOUR_PICK)
+        phase is GinPhase.AwaitingDraw -> Bubble.Says(GinCopy.Table.YOUR_DRAW)
+        phase is GinPhase.AwaitingDiscard -> Bubble.Says(GinCopy.Table.YOUR_MOVE)
         else -> null
     }
 

@@ -57,7 +57,9 @@ import com.cardgames.core.ui.theme.ParlourTheme
 
 /**
  * Settings: on a phone the list, or one [game]'s page when set; on a tablet both side by side, with
- * [game] (else Gin) open beside the list ([ListDetailPage]).
+ * [game] (else Gin) open beside the list ([ListDetailPage]). [fromGame]: opened from a game's top
+ * bar — a phone's page then ends with Sound & feel too, so it's to hand without leaving the game (a
+ * tablet already shows it, in the list beside).
  */
 @Composable
 fun SettingsScreen(
@@ -65,6 +67,7 @@ fun SettingsScreen(
     onOpenGame: (GameId) -> Unit,
     modifier: Modifier = Modifier,
     game: GameId? = null,
+    fromGame: Boolean = false,
 ) {
     val viewModel: SettingsViewModel = hiltViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -76,7 +79,7 @@ fun SettingsScreen(
             }
         }
     }
-    SettingsContent(state, viewModel::onIntent, onNavigateBack, onOpenGame, snackbarHostState, modifier, game)
+    SettingsContent(state, viewModel::onIntent, onNavigateBack, onOpenGame, snackbarHostState, modifier, game, fromGame)
 }
 
 /**
@@ -94,15 +97,16 @@ internal fun SettingsContent(
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
     game: GameId? = null,
+    fromGame: Boolean = false,
 ) {
     var showingRules by rememberSaveable { mutableStateOf(false) }
     val tablet = CardGamesTheme.formFactor == FormFactor.TABLET
     var picked by rememberSaveable { mutableStateOf(game ?: GameId.GIN_RUMMY) }
     ListDetailPage(
-        title = "Settings",
+        title = MainCopy.SETTINGS,
         onNavigateBack = onNavigateBack,
         detail = if (tablet) picked else game,
-        detailHeader = { PaneHeader(it.displayName, overline = "Settings") },
+        detailHeader = { PaneHeader(it.displayName, overline = MainCopy.SETTINGS) },
         listWidth = LIST_WIDTH,
         list = {
             SettingsList(
@@ -113,7 +117,10 @@ internal fun SettingsContent(
                 onShowRules = { showingRules = true },
             )
         },
-        detailContent = { shown -> GameSettings(shown, state, onIntent) },
+        detailContent = { shown ->
+            GameSettings(shown, state, onIntent)
+            if (fromGame && !tablet) SoundAndFeel(state.settings, onIntent)
+        },
         modifier = modifier,
         snackbarHostState = snackbarHostState,
     )
@@ -133,7 +140,7 @@ private fun SettingsList(
     if (state.themePacks.isNotEmpty()) {
         Column(verticalArrangement = Arrangement.spacedBy(CardGamesTheme.spacing.sm)) {
             Text(
-                "TABLE THEME",
+                MainCopy.SettingsPage.TABLE_THEME,
                 color = CardGamesTheme.colors.onTableMuted,
                 style = CardGamesTheme.type.overline,
                 modifier = Modifier.padding(start = CardGamesTheme.spacing.xs),
@@ -158,7 +165,7 @@ private fun SettingsList(
             }
         }
     }
-    SettingsGroup(title = "Games") {
+    SettingsGroup(title = MainCopy.GAMES) {
         listOf(GameId.GIN_RUMMY, GameId.KLONDIKE).forEachIndexed { index, game ->
             if (index > 0) SettingsDivider()
             SettingsChevronRow(
@@ -170,17 +177,35 @@ private fun SettingsList(
             )
         }
     }
-    SettingsGroup(title = "Sound & feel") {
-        SettingsToggleRow("Sounds", checked = settings.soundEnabled, onCheckedChange = { onIntent(SettingsIntent.SetSoundEnabled(it)) })
+    SoundAndFeel(settings, onIntent)
+    SettingsGroup(title = MainCopy.SettingsPage.ABOUT) {
+        SettingsChevronRow(label = MainCopy.SettingsPage.HOW_TO_PLAY, onClick = onShowRules)
+        SettingsDivider()
+        SettingsRow(label = MainCopy.SettingsPage.VERSION) {
+            Text(appVersion(), color = CardGamesTheme.colors.onTableMuted, style = CardGamesTheme.type.bodySmall)
+        }
+    }
+}
+
+/** Sound & feel — in the settings list, and at the foot of a game's page opened from that game. */
+@Composable
+private fun SoundAndFeel(
+    settings: Settings,
+    onIntent: (SettingsIntent) -> Unit,
+) {
+    SettingsGroup(title = MainCopy.SettingsPage.SOUND_AND_FEEL) {
+        SettingsToggleRow(MainCopy.SettingsPage.SOUNDS, checked = settings.soundEnabled, onCheckedChange = {
+            onIntent(SettingsIntent.SetSoundEnabled(it))
+        })
         SettingsDivider()
         SettingsToggleRow(
-            "Haptics",
+            MainCopy.SettingsPage.HAPTICS,
             checked = settings.hapticsEnabled,
             onCheckedChange = { onIntent(SettingsIntent.SetHapticsEnabled(it)) },
         )
         SettingsDivider()
         SettingsSegmentedRow(
-            label = "Card speed",
+            label = MainCopy.SettingsPage.CARD_SPEED,
             options = AnimationSpeed.entries,
             selected = settings.animationSpeed,
             optionLabel = { it.displayName },
@@ -188,18 +213,11 @@ private fun SettingsList(
         )
         SettingsDivider()
         SettingsToggleRow(
-            "Reduce motion",
+            MainCopy.SettingsPage.REDUCE_MOTION,
             checked = settings.reduceMotion,
-            caption = "Fades instead of card flights",
+            caption = MainCopy.SettingsPage.REDUCE_MOTION_CAPTION,
             onCheckedChange = { onIntent(SettingsIntent.SetReduceMotion(it)) },
         )
-    }
-    SettingsGroup(title = "About") {
-        SettingsChevronRow(label = "How to play", onClick = onShowRules)
-        SettingsDivider()
-        SettingsRow(label = "Version") {
-            Text(appVersion(), color = CardGamesTheme.colors.onTableMuted, style = CardGamesTheme.type.bodySmall)
-        }
     }
 }
 
@@ -261,11 +279,11 @@ private fun ThemeSwatch(
     }
 }
 
-/** A game's settings in a line: "Rosa · to 100 · meld hints on", "Draw 1 · winnable deals". */
+/** A game's settings in a line: "Rosa · to 100", "Draw 1 · winnable deals". */
 internal fun Settings.summary(game: GameId): String =
     when (game) {
-        GameId.GIN_RUMMY -> "${gin.difficulty.opponentName} · to ${gin.rules.target} · meld hints ${if (gin.meldHints) "on" else "off"}"
-        GameId.KLONDIKE -> "Draw $drawCount · ${if (useSolverForWinnableDeals) "winnable deals" else "random deals"}"
+        GameId.GIN_RUMMY -> MainCopy.SettingsPage.ginSummary(gin.difficulty.opponentName, gin.rules.target)
+        GameId.KLONDIKE -> MainCopy.SettingsPage.solitaireSummary(drawCount, useSolverForWinnableDeals)
     }
 
 /** The app's version name — plain display of app metadata, so no repository behind it. */
@@ -273,16 +291,17 @@ internal fun Settings.summary(game: GameId): String =
 private fun appVersion(): String {
     val context = LocalContext.current
     return remember(context) {
-        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "?"
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull()
+            ?: MainCopy.SettingsPage.UNKNOWN_VERSION
     }
 }
 
 internal val AnimationSpeed.displayName: String
     get() =
         when (this) {
-            AnimationSpeed.SLOW -> "Slow"
-            AnimationSpeed.NORMAL -> "Normal"
-            AnimationSpeed.FAST -> "Fast"
+            AnimationSpeed.SLOW -> MainCopy.SettingsPage.SLOW
+            AnimationSpeed.NORMAL -> MainCopy.SettingsPage.NORMAL
+            AnimationSpeed.FAST -> MainCopy.SettingsPage.FAST
         }
 
 private val ROW_ART_CARD = 28.dp

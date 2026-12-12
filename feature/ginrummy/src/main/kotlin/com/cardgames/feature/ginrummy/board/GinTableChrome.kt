@@ -48,6 +48,7 @@ import com.cardgames.core.ui.text.levelName
 import com.cardgames.core.ui.text.opponentName
 import com.cardgames.core.ui.theme.CardGamesTheme
 import com.cardgames.feature.ginrummy.FEED_LENGTH
+import com.cardgames.feature.ginrummy.GinCopy
 import com.cardgames.feature.ginrummy.GinFeedLine
 import com.cardgames.feature.ginrummy.motion.GinMotionTokens
 
@@ -79,7 +80,7 @@ internal fun ScoreCard(
     ) {
         val halo = colors.accent.copy(alpha = HALO_ALPHA)
         Avatar(
-            "You",
+            GinCopy.YOU,
             fill = colors.accent,
             ink = colors.onAccent,
             modifier = Modifier.drawBehind { drawCircle(halo, radius = size.minDimension / 2 + HALO.toPx()) },
@@ -88,7 +89,7 @@ internal fun ScoreCard(
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("$you", color = colors.accent, style = CardGamesTheme.type.score)
                 Text(
-                    "BOXES ${game.boxes.getValue(GinPlayer.PLAYER)} – ${game.boxes.getValue(GinPlayer.OPPONENT)}",
+                    GinCopy.Table.boxesBanner(game.boxes.getValue(GinPlayer.PLAYER), game.boxes.getValue(GinPlayer.OPPONENT)),
                     color = colors.onTableMuted,
                     style = CardGamesTheme.type.toolLabel,
                     modifier = Modifier.weight(1f).padding(horizontal = CardGamesTheme.spacing.sm),
@@ -167,7 +168,7 @@ private fun SeatLabels(
             subcompose(SeatSlot.LEAD) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(gap)) {
                     Text(opponent.opponentName, color = colors.onTable, style = CardGamesTheme.type.pill)
-                    TableChip("${opponent.levelName} bot")
+                    TableChip(GinCopy.Table.levelChip(opponent.levelName))
                 }
             }.single().measure(loose)
         val said = bubble?.let { subcompose(SeatSlot.BUBBLE) { SpeechBubble(it) }.single().measure(loose) }
@@ -176,7 +177,7 @@ private fun SeatLabels(
         val width = constraints.maxWidth
         val bubbleLeft = width - margin - (said?.width ?: 0)
         val countLeft = margin + lead.width + gapPx
-        val countText = if (cardCount == 1) "1 card" else "$cardCount cards"
+        val countText = GinCopy.Table.cardCount(cardCount)
         // Sized by a copy with no semantics; the real chip is composed only when it fits.
         val countWidth =
             subcompose(SeatSlot.COUNT_SIZER) { Box(Modifier.clearAndSetSemantics {}) { TableChip(countText, deep = true) } }
@@ -220,7 +221,7 @@ private fun SpeechBubble(
         when (bubble) {
             is Bubble.Says -> Text(bubble.text, color = colors.onPanel, style = CardGamesTheme.type.pill)
             Bubble.Thinking -> {
-                Text("Thinking", color = colors.onPanel, style = CardGamesTheme.type.pill)
+                Text(GinCopy.Table.THINKING, color = colors.onPanel, style = CardGamesTheme.type.pill)
                 ThinkingDots(colors.opponent)
             }
         }
@@ -274,7 +275,7 @@ internal fun ActionFeed(
         val sameActor = feed.size >= FEED_LENGTH && feed.first().actor == last.actor
         val text =
             buildAnnotatedString {
-                append(if (mine) "You" else opponent.opponentName)
+                append(if (mine) GinCopy.YOU else opponent.opponentName)
                 if (sameActor) {
                     feed.first().appendTo(this, emphasis)
                     append(" ·")
@@ -282,7 +283,7 @@ internal fun ActionFeed(
                 last.appendTo(this, emphasis)
             }
         FeedPill(
-            initials = if (mine) "You" else opponent.initials,
+            initials = if (mine) GinCopy.YOU else opponent.initials,
             avatarFill = if (mine) colors.accent else colors.opponent,
             avatarInk = if (mine) colors.onAccent else colors.onTable,
             text = text,

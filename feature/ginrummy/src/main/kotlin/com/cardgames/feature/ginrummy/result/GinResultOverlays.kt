@@ -54,6 +54,7 @@ import com.cardgames.core.ui.motion.tween
 import com.cardgames.core.ui.text.initials
 import com.cardgames.core.ui.text.opponentName
 import com.cardgames.core.ui.theme.CardGamesTheme
+import com.cardgames.feature.ginrummy.GinCopy
 import com.cardgames.feature.ginrummy.GinIntent
 import com.cardgames.feature.ginrummy.GinUiState
 import com.cardgames.feature.ginrummy.motion.GinMotionTokens
@@ -204,14 +205,14 @@ private fun ColumnScope.HandResultPage(
             ) {
                 Avatar(opponent.initials, fill = colors.panel, ink = colors.cardBack, size = ginResultMetrics.smallAvatar)
             }
-            OverlineChip("Hand ${game.handNumber} · ${handOverline(result, opponentName)}")
+            OverlineChip(GinCopy.Results.handOverline(game.handNumber, handOverline(result, opponentName)))
         }
         ResultTitle(handTitle(result, opponentName))
-        PointsPill("+${result.pointsScored} points", yours = yours)
+        PointsPill(GinCopy.Results.points(result.pointsScored), yours = yours)
         val layoffs = layoffLine(game, knocker, opponentName)
         HandSummary(
-            "Your hand",
-            "You",
+            GinCopy.Results.YOUR_HAND,
+            GinCopy.YOU,
             game,
             GinPlayer.PLAYER,
             deadwoodOf(result, GinPlayer.PLAYER, knocker),
@@ -219,7 +220,7 @@ private fun ColumnScope.HandResultPage(
             note = layoffs.takeIf { knocker == GinPlayer.PLAYER },
         )
         HandSummary(
-            "$opponentName's hand",
+            GinCopy.Results.theirHand(opponentName),
             opponent.initials,
             game,
             GinPlayer.OPPONENT,
@@ -232,7 +233,7 @@ private fun ColumnScope.HandResultPage(
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         HomeTile(onHome)
-        TablePrimaryButton(text = "Next hand", onClick = { onIntent(GinIntent.NextHand) }, modifier = Modifier.weight(1f))
+        TablePrimaryButton(text = GinCopy.NEXT_HAND, onClick = { onIntent(GinIntent.NextHand) }, modifier = Modifier.weight(1f))
     }
 }
 
@@ -258,10 +259,10 @@ internal fun MatchBanner(
             Icon(ParlourIcons.Trophy, contentDescription = null, tint = colors.onAccent, modifier = Modifier.size(20.dp))
         }
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("And that's the match!", color = colors.onTable, style = CardGamesTheme.type.subhead)
+            Text(GinCopy.Match.THATS_THE_MATCH, color = colors.onTable, style = CardGamesTheme.type.subhead)
             Text(
-                "You ${race.getValue(GinPlayer.PLAYER)} – ${race.getValue(GinPlayer.OPPONENT)} $opponentName · " +
-                    "boxes ${game.boxes.getValue(GinPlayer.PLAYER)} – ${game.boxes.getValue(GinPlayer.OPPONENT)}",
+                GinCopy.Match.finalRace(race.getValue(GinPlayer.PLAYER), race.getValue(GinPlayer.OPPONENT), opponentName) +
+                    GinCopy.boxes(game.boxes.getValue(GinPlayer.PLAYER), game.boxes.getValue(GinPlayer.OPPONENT)),
                 color = colors.onTableMuted,
                 style = CardGamesTheme.type.toolLabel,
             )
@@ -289,7 +290,7 @@ private fun ColumnScope.MatchResult(
     ) {
         val halo = colors.onTable.copy(alpha = HERO_HALO_ALPHA)
         Avatar(
-            if (won) "You" else state.opponent.initials,
+            if (won) GinCopy.YOU else state.opponent.initials,
             fill = if (won) colors.accent else colors.opponent,
             ink = if (won) colors.onAccent else colors.onTable,
             size = ginResultMetrics.heroAvatar,
@@ -299,8 +300,8 @@ private fun ColumnScope.MatchResult(
                     .padding(top = HERO_HALO)
                     .drawBehind { drawCircle(halo, radius = size.minDimension / 2 + HERO_HALO.toPx()) },
         )
-        OverlineChip("Match over · ${state.highlights.handsPlayed} hands")
-        ResultTitle(if (won) "You take the match" else "${state.opponentName} takes this one")
+        OverlineChip(GinCopy.Match.matchOver(state.highlights.handsPlayed))
+        ResultTitle(if (won) GinCopy.Match.YOU_TAKE_THE_MATCH else GinCopy.Match.theyTakeTheMatch(state.opponentName))
         Text(
             matchLine(won, target, short, phase.lastHand, state.opponentName),
             color = colors.onTable,
@@ -308,33 +309,38 @@ private fun ColumnScope.MatchResult(
             textAlign = TextAlign.Center,
         )
         FinalScoreCard(race.getValue(GinPlayer.PLAYER), race.getValue(GinPlayer.OPPONENT), state.opponentName, game)
-        Text("Your highlights", color = colors.onTable, style = CardGamesTheme.type.subhead, modifier = Modifier.fillMaxWidth())
+        Text(
+            GinCopy.Match.YOUR_HIGHLIGHTS,
+            color = colors.onTable,
+            style = CardGamesTheme.type.subhead,
+            modifier = Modifier.fillMaxWidth(),
+        )
         Highlights(state.highlights)
         state.overallRecord?.let { OverallRecordRow(it, state.opponentName) }
     }
     TablePrimaryButton(
-        text = "Rematch ${state.opponentName}",
+        text = GinCopy.rematch(state.opponentName),
         onClick = { onIntent(GinIntent.NewMatchAgainst(state.opponent)) },
         modifier = Modifier.fillMaxWidth(),
     )
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         easierThan(state.opponent)?.takeIf { !won }?.let { easier ->
             TableSecondaryButton(
-                text = "Try an easier rival",
+                text = GinCopy.Match.EASIER_RIVAL,
                 onClick = { onIntent(GinIntent.NewMatchAgainst(easier)) },
                 modifier = Modifier.weight(1f),
             )
         }
-        TableSecondaryButton(text = "Home", onClick = onHome, modifier = Modifier.weight(1f))
+        TableSecondaryButton(text = GinCopy.HOME, onClick = onHome, modifier = Modifier.weight(1f))
     }
 }
 
 @Composable
 private fun Highlights(highlights: GinMatchHighlights) {
     Row(horizontalArrangement = Arrangement.spacedBy(CardGamesTheme.spacing.sm)) {
-        HighlightTile("${highlights.gins}", if (highlights.gins == 1) "Gin" else "Gins", Modifier.weight(1f))
-        HighlightTile("+${highlights.bestHand}", "Best hand", Modifier.weight(1f))
-        HighlightTile("${highlights.undercuts}", if (highlights.undercuts == 1) "Undercut" else "Undercuts", Modifier.weight(1f))
+        HighlightTile("${highlights.gins}", GinCopy.Match.gins(highlights.gins), Modifier.weight(1f))
+        HighlightTile(GinCopy.Results.plus(highlights.bestHand), GinCopy.Match.BEST_HAND, Modifier.weight(1f))
+        HighlightTile("${highlights.undercuts}", GinCopy.Match.undercuts(highlights.undercuts), Modifier.weight(1f))
     }
 }
 

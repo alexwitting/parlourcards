@@ -46,6 +46,7 @@ import com.cardgames.core.ui.motion.CardGamesMotion
 import com.cardgames.core.ui.motion.tween
 import com.cardgames.core.ui.table.MovableCard
 import com.cardgames.core.ui.theme.CardGamesTheme
+import com.cardgames.feature.ginrummy.GinCopy
 import com.cardgames.feature.ginrummy.GinIntent
 
 /**
@@ -99,7 +100,7 @@ internal fun Piles(
                                 compositingStrategy = CompositingStrategy.ModulateAlpha
                             },
                 )
-                if (m.pileLabels) PileLabel(if (canDrawStock) "Draw blind" else "Stock", modifier = label)
+                if (m.pileLabels) PileLabel(if (canDrawStock) GinCopy.Table.DRAW_BLIND else GinCopy.Table.STOCK, modifier = label)
             }
             Column(column, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(m.pileLabelGap)) {
                 Box(
@@ -127,7 +128,7 @@ internal fun Piles(
                     DiscardPile(game, look, input, cards, canTake = canTakeUpcard || canDrawDiscard)
                     if (look.piles.discardMakesMeld && m.pileLabels) {
                         TableChip(
-                            "Makes a meld",
+                            GinCopy.Table.MAKES_A_MELD,
                             fill = CardGamesTheme.colors.hint,
                             ink = CardGamesTheme.colors.onAccent,
                             modifier =
@@ -147,12 +148,12 @@ internal fun Piles(
                         // Nudged down past the chip by an offset, not padding: the row keeps its height, so the
                         // hand below doesn't drop for as long as the pile offers a meld.
                         PileLabel(
-                            "Take ${top.label()}",
+                            GinCopy.take(top.label()),
                             color = CardGamesTheme.colors.hint,
                             modifier = label.offset(y = m.meldChipDrop / 2),
                         )
-                    discarding -> PileLabel("Tap to discard", modifier = label)
-                    else -> PileLabel("Discard", modifier = label)
+                    discarding -> PileLabel(GinCopy.Table.TAP_TO_DISCARD, modifier = label)
+                    else -> PileLabel(GinCopy.Table.DISCARD, modifier = label)
                 }
             }
         }
@@ -179,9 +180,9 @@ private fun UpcardChoice(
                 .graphicsLayer { this.alpha = alpha },
         horizontalArrangement = Arrangement.spacedBy(CardGamesTheme.spacing.sm),
     ) {
-        SecondaryButton(text = "Pass", onClick = { onIntent(GinIntent.PassUpcard) }, enabled = shown, modifier = Modifier.weight(1f))
+        SecondaryButton(text = GinCopy.PASS, onClick = { onIntent(GinIntent.PassUpcard) }, enabled = shown, modifier = Modifier.weight(1f))
         PrimaryButton(
-            text = upcard?.let { "Take ${it.label()}" } ?: "Take",
+            text = upcard?.let { GinCopy.take(it.label()) } ?: GinCopy.Table.TAKE,
             onClick = { onIntent(GinIntent.TakeUpcard) },
             enabled = shown,
             modifier = Modifier.weight(1f),

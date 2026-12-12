@@ -4,6 +4,7 @@ import com.cardgames.core.domain.ginrummy.GinPlayer
 import com.cardgames.core.domain.ginrummy.GinScoring
 import com.cardgames.core.domain.ginrummy.HandOutcome
 import com.cardgames.core.domain.ginrummy.HandResult
+import com.cardgames.feature.ginrummy.GinCopy
 import com.cardgames.feature.ginrummy.opponentName
 import kotlin.math.abs
 
@@ -26,11 +27,11 @@ internal fun handOverline(
     result: HandResult,
     opponentName: String,
 ): String {
-    val knocker = if (knockerOf(result) == GinPlayer.PLAYER) "You" else opponentName
+    val knocker = if (knockerOf(result) == GinPlayer.PLAYER) GinCopy.YOU else opponentName
     return when (result.outcome) {
-        HandOutcome.GIN -> "Zero deadwood"
-        HandOutcome.BLOCKED -> "Blocked"
-        HandOutcome.KNOCK, HandOutcome.UNDERCUT -> "$knocker knocked"
+        HandOutcome.GIN -> GinCopy.Outcome.ZERO_DEADWOOD
+        HandOutcome.BLOCKED -> GinCopy.Outcome.BLOCKED
+        HandOutcome.KNOCK, HandOutcome.UNDERCUT -> GinCopy.Outcome.knocked(knocker)
     }
 }
 
@@ -41,17 +42,24 @@ internal fun handTitle(
 ): String {
     val yours = result.winner == GinPlayer.PLAYER
     return when {
-        result.outcome == HandOutcome.BLOCKED -> "Hand blocked"
-        result.outcome == HandOutcome.UNDERCUT && yours -> "Undercut! You win the hand"
-        result.outcome == HandOutcome.UNDERCUT -> "$opponentName undercut you"
-        result.outcome == HandOutcome.GIN -> "${if (yours) "You" else opponentName} went ${ginName(result)}!"
-        yours -> "You win the hand!"
-        else -> "$opponentName wins the hand"
+        result.outcome == HandOutcome.BLOCKED -> GinCopy.Outcome.HAND_BLOCKED
+        result.outcome == HandOutcome.UNDERCUT && yours -> GinCopy.Outcome.YOU_UNDERCUT
+        result.outcome == HandOutcome.UNDERCUT -> GinCopy.Outcome.theyUndercut(opponentName)
+        result.outcome == HandOutcome.GIN -> GinCopy.Outcome.wentGin(if (yours) GinCopy.YOU else opponentName, ginName(result))
+        yours -> GinCopy.Outcome.YOU_WIN_HAND
+        else -> GinCopy.Outcome.theyWinHand(opponentName)
     }
 }
 
 /** "gin", or "Big Gin" when the hand went out with all eleven cards. */
-internal fun ginName(result: HandResult): String = if (handBonus(result) == GinScoring.BIG_GIN_BONUS) "Big Gin" else "gin"
+internal fun ginName(result: HandResult): String =
+    if (handBonus(result) ==
+        GinScoring.BIG_GIN_BONUS
+    ) {
+        GinCopy.Outcome.BIG_GIN_NAME
+    } else {
+        GinCopy.Outcome.GIN_NAME
+    }
 
 /**
  * The line under a match result's title: how a gin took it, else how close it was —
@@ -65,10 +73,10 @@ internal fun matchLine(
     opponentName: String,
 ): String =
     when {
-        lastHand?.outcome == HandOutcome.GIN -> "${if (won) "You" else opponentName} went ${ginName(lastHand)} to take it."
-        won -> "First to $target. Well played."
-        short > 0 -> "So close. You were $short points from winning."
-        else -> "A close one."
+        lastHand?.outcome == HandOutcome.GIN -> GinCopy.Outcome.ginTookIt(if (won) GinCopy.YOU else opponentName, ginName(lastHand))
+        won -> GinCopy.Outcome.wellPlayed(target)
+        short > 0 -> GinCopy.Outcome.soClose(short)
+        else -> GinCopy.Outcome.A_CLOSE_ONE
     }
 
 /** What the hand added on top of the deadwood difference: a gin, Big Gin or undercut bonus (0 for a plain knock). */
@@ -81,12 +89,19 @@ internal fun handBonus(result: HandResult): Int = result.pointsScored - abs(resu
 internal fun pointsSum(result: HandResult): String? {
     val bonus = handBonus(result)
     val points = result.pointsScored
+    val undercutBonus = GinCopy.Outcome.UNDERCUT_BONUS
     return when (result.outcome) {
         HandOutcome.BLOCKED -> null
         HandOutcome.KNOCK -> "${result.defenderDeadwood} − ${result.knockerDeadwood} = $points"
-        HandOutcome.UNDERCUT -> "${result.knockerDeadwood} − ${result.defenderDeadwood} + $bonus undercut bonus = $points"
+        HandOutcome.UNDERCUT -> "${result.knockerDeadwood} − ${result.defenderDeadwood} + $bonus $undercutBonus = $points"
         HandOutcome.GIN ->
-            if (bonus > 0) "${result.defenderDeadwood} + $bonus gin bonus = $points" else "${result.defenderDeadwood} − 0 = $points"
+            if (bonus >
+                0
+            ) {
+                "${result.defenderDeadwood} + $bonus ${GinCopy.Outcome.GIN_BONUS} = $points"
+            } else {
+                "${result.defenderDeadwood} − 0 = $points"
+            }
     }
 }
 

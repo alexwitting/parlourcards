@@ -129,7 +129,7 @@ class GinViewModel
                 if (intent is GinIntent.NewMatchAgainst) {
                     // The chosen opponent plays the next match, and becomes the default after it.
                     options = options.copy(difficulty = intent.opponent)
-                    runPersisting("Couldn't save the setting") { settingsRepository.setGinOptions(options) }
+                    runPersisting(GinCopy.Screen.SAVE_SETTING_FAILED) { settingsRepository.setGinOptions(options) }
                 }
                 onNewMatch()
                 return
@@ -329,7 +329,7 @@ class GinViewModel
             val current = _state.value.game
             if (playerHasActed && current.phase !is GinPhase.MatchOver) {
                 val duration = matchTimer.elapsedSeconds
-                runPersisting("Couldn't record the abandoned match") {
+                runPersisting(GinCopy.Screen.RECORD_ABANDON_FAILED) {
                     persistence.recordResult(
                         won = false,
                         durationSeconds = duration,
@@ -430,7 +430,7 @@ class GinViewModel
             val phase = next.phase
             if (phase is GinPhase.MatchOver) {
                 val duration = matchTimer.elapsedSeconds
-                runPersisting("Couldn't record the match result") {
+                runPersisting(GinCopy.Screen.RECORD_RESULT_FAILED) {
                     persistence.clear()
                     persistence.recordResult(
                         won = phase.winner == GinPlayer.PLAYER,
@@ -467,7 +467,7 @@ class GinViewModel
          * [UndoRedoHistory.PERSISTED_LIMIT]); the live history stays unlimited for the session.
          */
         private fun persistPosition(game: GinState) {
-            runPersisting("Couldn't save your game") {
+            runPersisting(GinCopy.Screen.SAVE_GAME_FAILED) {
                 persistence.save(
                     GinSnapshot(
                         game = game,

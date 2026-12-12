@@ -40,6 +40,7 @@ import com.cardgames.core.ui.chrome.ChromeShapes
 import com.cardgames.core.ui.chrome.HideNavigationBarInWindow
 import com.cardgames.core.ui.chrome.chromeMetrics
 import com.cardgames.core.ui.icons.ParlourIcons
+import com.cardgames.core.ui.text.UiCopy
 import com.cardgames.core.ui.text.displayName
 import com.cardgames.core.ui.theme.CardGamesTheme
 
@@ -95,7 +96,7 @@ fun HowToPlayContent(
         verticalArrangement = Arrangement.spacedBy(CardGamesTheme.spacing.sm),
     ) {
         Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("How to play", color = colors.onPanel, style = CardGamesTheme.type.heading, modifier = Modifier.weight(1f))
+            Text(UiCopy.HOW_TO_PLAY, color = colors.onPanel, style = CardGamesTheme.type.heading, modifier = Modifier.weight(1f))
             Box(
                 modifier =
                     Modifier
@@ -105,7 +106,7 @@ fun HowToPlayContent(
                         .clickable(role = Role.Button, onClick = onClose),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(ParlourIcons.Close, contentDescription = "Close", tint = colors.onPanel, modifier = Modifier.size(18.dp))
+                Icon(ParlourIcons.Close, contentDescription = UiCopy.CLOSE, tint = colors.onPanel, modifier = Modifier.size(18.dp))
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

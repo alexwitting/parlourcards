@@ -249,11 +249,25 @@ private fun CardZone.gatherRank(): Int =
         CardZone.Stock -> 3
     }
 
-/** Lowest rank first, 120ms apart. */
-private fun autoCompleteTimings(change: TableChange): Map<Card, CardTiming> =
-    change.moved.sortedWith(compareBy({ it.rank.ordinal }, { it.suit.ordinal })).withIndex().associate { (i, card) ->
-        card to CardTiming(delayMillis = i * SolitaireMotionTokens.AUTO_COMPLETE_STAGGER, glideMillis = change.flightOf(card))
+/**
+ * Lowest rank first, 120ms apart, a face-down stock card turning over as it leaves. Flights differ in length (the draw pile is further from the
+ * foundations than the top of a column), so a card waits, if need be, to land at least a stagger
+ * after the card below it on its foundation — a card that arrived first would be covered by the
+ * lower one landing on top of it.
+ */
+private fun autoCompleteTimings(change: TableChange): Map<Card, CardTiming> {
+    val stagger = SolitaireMotionTokens.AUTO_COMPLETE_STAGGER
+    val landed = mutableMapOf<Suit, Int>()
+    return change.moved.sortedWith(compareBy({ it.rank.ordinal }, { it.suit.ordinal })).withIndex().associate { (i, card) ->
+        val glide = change.flightOf(card)
+        val delay = maxOf(i * stagger, (landed[card.suit]?.plus(stagger) ?: 0) - glide)
+        landed[card.suit] = delay + glide
+        // A stock card turns over as it sets off, not the moment Complete starts — flipped at once,
+        // the next one sat face up on the stock while it waited its turn.
+        val flip = if (card in change.turning) delay else 0
+        card to CardTiming(delayMillis = delay, glideMillis = glide, flipDelayMillis = flip)
     }
+}
 
 /** Anything that turns back over does so first; then the cards return, a little quicker. */
 private fun undoTimings(change: TableChange): Map<Card, CardTiming> {

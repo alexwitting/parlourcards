@@ -143,16 +143,16 @@ internal fun SolitaireContent(
         val requestNewGame =
             rememberConfirmAbandon(
                 needsConfirmation = state.abandonCountsAsLoss,
-                title = "Start a new game?",
-                confirmLabel = "New game",
+                title = SolitaireCopy.Screen.START_NEW_GAME,
+                confirmLabel = SolitaireCopy.Screen.NEW_GAME,
             ) { onIntent(SolitaireIntent.NewGame) }
         // Restart is undoable, so it only asks once a move has been made, and says it can be undone.
         val requestRestart =
             rememberConfirmAbandon(
                 needsConfirmation = state.game.moveCount > 0,
-                title = "Restart this deal?",
-                confirmLabel = "Restart",
-                detail = "The same deal starts again. Undo brings your game back.",
+                title = SolitaireCopy.Screen.RESTART_DEAL_QUESTION,
+                confirmLabel = SolitaireCopy.Screen.RESTART,
+                detail = SolitaireCopy.Screen.RESTART_DETAIL,
             ) { onIntent(SolitaireIntent.RestartDeal) }
 
         val pending = state.pending
@@ -186,16 +186,24 @@ internal fun SolitaireContent(
 
         GameScaffold(
             game = GameId.KLONDIKE,
-            pill = "Klondike · Draw ${state.game.drawCount}",
+            pill = SolitaireCopy.drawMode(state.game.drawCount),
             pause =
                 GamePause(
-                    overline = "Klondike · Draw ${state.game.drawCount}",
-                    leaveLabel = "Leave game",
+                    overline = SolitaireCopy.drawMode(state.game.drawCount),
+                    leaveLabel = SolitaireCopy.Screen.LEAVE_GAME,
                     onLeave = onNavigateBack,
                     actions =
                         listOf(
-                            PauseAction("Restart this deal", ParlourIcons.Restart, enabled = !state.isDealing) { requestRestart() },
-                            PauseAction("Redo", ParlourIcons.Redo, enabled = state.canRedo) { onIntent(SolitaireIntent.Redo) },
+                            PauseAction(
+                                SolitaireCopy.Screen.RESTART_DEAL,
+                                ParlourIcons.Restart,
+                                enabled = !state.isDealing,
+                            ) { requestRestart() },
+                            PauseAction(
+                                SolitaireCopy.Screen.REDO,
+                                ParlourIcons.Redo,
+                                enabled = state.canRedo,
+                            ) { onIntent(SolitaireIntent.Redo) },
                         ),
                 ),
             onPausedChange = { paused -> onIntent(SolitaireIntent.Paused(paused)) },
@@ -287,8 +295,8 @@ private class BoardMotion(
     val isRunning: Boolean,
     /** Bumped when a skip snaps every card into place (re-keys the cards, without a fade-in). */
     val snapCount: Int,
-    /** The cards this motion carries; empty at rest. */
-    val moving: Set<Card>,
+    /** The cards this motion carries, each with its place in the pile it leaves; empty at rest. */
+    val moving: Map<Card, Int>,
     val skip: () -> Unit,
 )
 
@@ -336,6 +344,10 @@ private fun rememberMotion(
             feedback.play(CardSound.Place)
         }
     }
+    val leaving =
+        remember(pending?.id, staged, choreography) {
+            if (running) pending.from.spots().let { before -> timings.keys.associateWith { before[it]?.index ?: 0 } } else emptyMap()
+        }
     return BoardMotion(
         shown = if (pending != null && !staged) pending.from else state.game,
         glide = { card ->
@@ -345,7 +357,7 @@ private fun rememberMotion(
         },
         isRunning = running,
         snapCount = snapCount,
-        moving = if (running) timings.keys else emptySet(),
+        moving = leaving,
         skip = {
             if (pending != null) {
                 snapCount++
@@ -361,7 +373,7 @@ private fun boardLook(
     shown: KlondikeState,
     dragging: SolitaireDragSource?,
     glide: (Card) -> CardGlide,
-    moving: Set<Card>,
+    moving: Map<Card, Int>,
 ): BoardLook {
     val selection = state.selection
     val hint = state.hint

@@ -85,13 +85,17 @@ internal fun StatsContent(
             else -> game?.let(StatsPane::Game)
         }
     ListDetailPage(
-        title = "Stats",
+        title = StatsCopy.STATS,
         onNavigateBack = onNavigateBack,
         detail = pane,
         detailHeader = { shown ->
             when (shown) {
-                is StatsPane.Game -> PaneHeader(shown.game.displayName, overline = "Stats")
-                StatsPane.AllMatches -> PaneHeader("All matches", overline = "Gin Rummy", onBack = { allMatches = false })
+                is StatsPane.Game -> PaneHeader(shown.game.displayName, overline = StatsCopy.STATS)
+                StatsPane.AllMatches ->
+                    PaneHeader(StatsCopy.ALL_MATCHES, overline = GameId.GIN_RUMMY.displayName, onBack = {
+                        allMatches =
+                            false
+                    })
             }
         },
         listWidth = LIST_WIDTH,
@@ -128,7 +132,7 @@ private fun StatsList(
     onOpenGame: (GameId) -> Unit,
 ) {
     WeekCard(state.week, state.todayIndex)
-    SettingsGroup(title = "By game") {
+    SettingsGroup(title = StatsCopy.Overview.BY_GAME) {
         GameRow(
             GameId.GIN_RUMMY,
             caption =
@@ -137,10 +141,10 @@ private fun StatsList(
                 ) {
                     null
                 } else {
-                    "${counted(state.gin.matches, "match", "matches")} · ${counted(state.gin.gins, "gin", "gins")}"
+                    "${StatsCopy.Overview.matches(state.gin.matches)} · ${StatsCopy.Overview.gins(state.gin.gins)}"
                 },
             percent = state.gin.winPercent.takeIf { state.gin.matches > 0 },
-            percentLabel = "matches won",
+            percentLabel = StatsCopy.Overview.MATCHES_WON,
             selected = picked == GameId.GIN_RUMMY,
         ) { onOpenGame(GameId.GIN_RUMMY) }
         SettingsDivider()
@@ -151,10 +155,11 @@ private fun StatsList(
                 if (solitaire.deals == 0) {
                     null
                 } else {
-                    counted(solitaire.deals, "deal", "deals") + (solitaire.bestSeconds?.let { " · best ${formatDuration(it)}" } ?: "")
+                    StatsCopy.Overview.deals(solitaire.deals) +
+                        (solitaire.bestSeconds?.let { StatsCopy.Overview.bestTime(formatDuration(it)) } ?: "")
                 },
             percent = solitaire.solvedPercent.takeIf { solitaire.deals > 0 },
-            percentLabel = "deals solved",
+            percentLabel = StatsCopy.Overview.DEALS_SOLVED,
             selected = picked == GameId.KLONDIKE,
         ) { onOpenGame(GameId.KLONDIKE) }
     }
@@ -173,20 +178,14 @@ private fun WeekCard(
         verticalArrangement = Arrangement.spacedBy(CardGamesTheme.spacing.md),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("THIS WEEK", color = colors.onTable, style = CardGamesTheme.type.overline, modifier = Modifier.weight(1f))
-            Text("All games", color = colors.onTableMuted, style = CardGamesTheme.type.rowCaption)
+            Text(StatsCopy.Overview.THIS_WEEK, color = colors.onTable, style = CardGamesTheme.type.overline, modifier = Modifier.weight(1f))
+            Text(StatsCopy.Overview.ALL_GAMES, color = colors.onTableMuted, style = CardGamesTheme.type.rowCaption)
         }
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(CardGamesTheme.spacing.lg)) {
             Column {
                 Text("${week.sum()}", color = colors.onTable, style = CardGamesTheme.type.resultTitle)
                 Text(
-                    if (week.sum() ==
-                        1
-                    ) {
-                        "game played"
-                    } else {
-                        "games played"
-                    },
+                    StatsCopy.Overview.gamesPlayed(week.sum()),
                     color = colors.onTableMuted,
                     style = CardGamesTheme.type.bodySmall,
                 )
@@ -240,20 +239,20 @@ private fun GameRow(
     val (ink, muted) = if (selected) colors.onPanel to colors.onPanelMuted else colors.onTable to colors.onTableMuted
     SettingsRow(
         label = game.displayName,
-        caption = caption ?: "Play a game to start tracking",
+        caption = caption ?: StatsCopy.Overview.NO_GAMES_YET,
         selected = selected,
         modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
         leading = { GameArt(game, cardWidth = ROW_ART_CARD) },
     ) {
         Column(horizontalAlignment = Alignment.End) {
-            Text(percent?.let { "$it%" } ?: "—", color = ink, style = CardGamesTheme.type.tally)
+            Text(percent?.let(StatsCopy.Game::percent) ?: StatsCopy.NONE, color = ink, style = CardGamesTheme.type.tally)
             Text(percentLabel, color = muted, style = CardGamesTheme.type.label)
         }
         Icon(ParlourIcons.ChevronRight, contentDescription = null, tint = muted, modifier = Modifier.size(16.dp))
     }
 }
 
-private val DAY_INITIALS = listOf("M", "T", "W", "T", "F", "S", "S")
+private val DAY_INITIALS = StatsCopy.Overview.DAY_INITIALS
 private val CHART_HEIGHT = 64.dp
 private val BAR_MAX = 38.dp
 private val BAR_MIN = 4.dp
@@ -262,10 +261,3 @@ private val ROW_ART_CARD = 28.dp
 
 /** The tablet's stats list, beside the chosen game's page. */
 private val LIST_WIDTH = 310.dp
-
-/** "1 deal", "4 deals". */
-private fun counted(
-    count: Int,
-    one: String,
-    many: String,
-): String = "$count ${if (count == 1) one else many}"

@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.cardgames.core.ui.text.UiCopy
 import com.cardgames.core.ui.theme.CardGamesTheme
 
 /**
@@ -34,7 +35,7 @@ fun rememberConfirmAbandon(
     needsConfirmation: Boolean,
     title: String,
     confirmLabel: String,
-    detail: String = "Your current game will count as a loss.",
+    detail: String = UiCopy.ABANDON_COUNTS_AS_LOSS,
     onKept: () -> Unit = {},
     onConfirmed: () -> Unit,
 ): () -> Unit {
@@ -92,7 +93,7 @@ fun ConfirmCard(
             modifier = Modifier.fillMaxWidth().padding(top = CardGamesTheme.spacing.md),
             horizontalArrangement = Arrangement.spacedBy(CardGamesTheme.spacing.sm),
         ) {
-            SecondaryButton(text = "Keep playing", onClick = onCancel, modifier = Modifier.weight(1f))
+            SecondaryButton(text = UiCopy.KEEP_PLAYING, onClick = onCancel, modifier = Modifier.weight(1f))
             PrimaryButton(text = confirmLabel, onClick = onConfirm, modifier = Modifier.weight(1f))
         }
     }

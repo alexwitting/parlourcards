@@ -61,6 +61,7 @@ import com.cardgames.core.ui.text.levelName
 import com.cardgames.core.ui.text.opponentName
 import com.cardgames.core.ui.text.shortLine
 import com.cardgames.core.ui.theme.CardGamesTheme
+import com.cardgames.feature.ginrummy.GinCopy
 import com.cardgames.feature.ginrummy.result.ResultBody
 import com.cardgames.feature.ginrummy.result.ginResultMetrics
 import kotlinx.coroutines.launch
@@ -109,8 +110,8 @@ internal fun GinSetupContent(
     val deal =
         rememberConfirmAbandon(
             needsConfirmation = state.matchInProgress,
-            title = "Start a new match?",
-            confirmLabel = "New match",
+            title = GinCopy.Setup.START_NEW_MATCH,
+            confirmLabel = GinCopy.NEW_MATCH,
             // "Keep playing" here means back to the match in progress, not just staying on setup.
             onKept = onContinueMatch,
         ) { onIntent(GinSetupIntent.Deal) }
@@ -127,9 +128,9 @@ internal fun GinSetupContent(
                 modifier = Modifier.fillMaxWidth().padding(start = CardGamesTheme.spacing.md, end = CardGamesTheme.spacing.md, top = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TableIconButton(ParlourIcons.Back, contentDescription = "Back", onClick = onNavigateBack)
+                TableIconButton(ParlourIcons.Back, contentDescription = GinCopy.Setup.BACK, onClick = onNavigateBack)
                 Text(
-                    "New match",
+                    GinCopy.NEW_MATCH,
                     color = colors.onTable,
                     style = CardGamesTheme.type.rowLabel,
                     textAlign = TextAlign.Center,
@@ -141,7 +142,6 @@ internal fun GinSetupContent(
                 modifier = Modifier.padding(horizontal = ginResultMetrics.setupPadding),
                 verticalArrangement = Arrangement.spacedBy(CardGamesTheme.spacing.sm),
             ) {
-                Text("Gin Rummy", color = colors.onTable, style = CardGamesTheme.type.resultTitle)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     GinDifficulty.entries.forEach { rival ->
                         RivalCard(rival, state.records[rival], selected = rival == options.difficulty, modifier = Modifier.weight(1f)) {
@@ -149,28 +149,30 @@ internal fun GinSetupContent(
                         }
                     }
                 }
-                Text("Play to", color = colors.onTable, style = CardGamesTheme.type.subhead)
+                Text(GinCopy.Setup.PLAY_TO, color = colors.onTable, style = CardGamesTheme.type.subhead)
                 TargetChoice(options.rules.target) { onIntent(GinSetupIntent.PlayTo(it)) }
-                Text("House rules", color = colors.onTable, style = CardGamesTheme.type.subhead)
+                Text(GinCopy.Setup.HOUSE_RULES, color = colors.onTable, style = CardGamesTheme.type.subhead)
                 SettingsGroup(title = null) {
                     SettingsToggleRow(
-                        "Gin bonus",
+                        GinCopy.Setup.GIN_BONUS,
                         checked = options.rules.ginBonus,
-                        caption = "+${GinScoring.GIN_BONUS} for going out with zero deadwood",
+                        caption = GinCopy.Setup.ginBonusCaption(GinScoring.GIN_BONUS),
                         onCheckedChange = { onIntent(GinSetupIntent.GinBonus(it)) },
                     )
                     SettingsDivider()
                     SettingsToggleRow(
-                        "Big Gin",
+                        GinCopy.BIG_GIN,
                         checked = options.rules.bigGin,
-                        caption = "+${GinScoring.BIG_GIN_BONUS} for gin using all 11 cards",
+                        caption = GinCopy.Setup.bigGinCaption(GinScoring.BIG_GIN_BONUS),
                         onCheckedChange = { onIntent(GinSetupIntent.BigGin(it)) },
                     )
                     SettingsDivider()
                     SettingsToggleRow(
-                        "Hints",
+                        GinCopy.Setup.HINTS,
                         checked = options.hints != HintLimit.OFF,
-                        caption = options.hints.allowance?.let { if (it == 0) "Off" else "$it per hand" } ?: "Unlimited",
+                        caption =
+                            options.hints.allowance?.let { if (it == 0) GinCopy.Setup.OFF else GinCopy.Setup.hintsPerHand(it) }
+                                ?: GinCopy.Setup.UNLIMITED,
                         onCheckedChange = { onIntent(GinSetupIntent.Hints(it)) },
                     )
                 }
@@ -184,7 +186,7 @@ internal fun GinSetupContent(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(CardGamesTheme.spacing.sm),
             ) {
-                TablePrimaryButton(text = "Deal the cards", onClick = deal, modifier = Modifier.fillMaxWidth())
+                TablePrimaryButton(text = GinCopy.Setup.DEAL, onClick = deal, modifier = Modifier.fillMaxWidth())
             }
         }
         SnackbarHost(snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter))
@@ -292,9 +294,9 @@ private fun TargetChoice(
 /** "Quick", "Classic", "Marathon". */
 private fun targetName(target: Int): String =
     when {
-        target < GinMatchRules().target -> "Quick"
-        target == GinMatchRules().target -> "Classic"
-        else -> "Marathon"
+        target < GinMatchRules().target -> GinCopy.Setup.QUICK
+        target == GinMatchRules().target -> GinCopy.Setup.CLASSIC
+        else -> GinCopy.Setup.MARATHON
     }
 
 private val TOP_BUTTON = 42.dp
